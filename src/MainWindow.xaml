@@ -1,0 +1,2306 @@
+<Window x:Class="TimeCraft.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="using:TimeCraft" Title="TimeCraft">
+ <Grid x:Name="Root" Background="{StaticResource RootCanvas}" RequestedTheme="Dark" AllowDrop="True" DragOver="FilesOver" Drop="FilesDrop">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="54"/><RowDefinition Height="*"/><RowDefinition Height="124"/>
+  </Grid.RowDefinitions>
+  <Grid x:Name="WorkbenchHeader" Background="{StaticResource Top}" Padding="18,0,152,0" ColumnSpacing="16">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+   </Grid.ColumnDefinitions>
+   <Grid ColumnSpacing="8">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Button x:Name="ProjectButton" Style="{StaticResource Tool}" Padding="12,8" Content="工程 ▾" AutomationProperties.Name="工程管理">
+     <Button.Flyout>
+      <MenuFlyout>
+       <MenuFlyoutItem Text="新建空白工程…" Tag="new" Click="ProjectClick"/>
+       <MenuFlyoutItem Text="打开工程目录…" Tag="open" Click="ProjectClick"/>
+       <MenuFlyoutItem Text="从目录选择历史版本…" Tag="openHistory" Click="ProjectClick"/>
+       <MenuFlyoutItem Text="最近工程与恢复…" Tag="recent" Click="ProjectClick"/>
+       <MenuFlyoutSeparator/>
+       <MenuFlyoutItem Text="保存工程版本" Tag="save" Click="ProjectClick"/>
+       <MenuFlyoutItem Text="另存为新工程…" Tag="copy" Click="ProjectClick"/>
+       <MenuFlyoutItem Text="历史版本…" Tag="history" Click="ProjectClick"/>
+       <MenuFlyoutItem Text="重新链接素材…" Tag="link" Click="ProjectClick"/>
+       <MenuFlyoutSeparator/>
+       <MenuFlyoutItem x:Name="ActionMenu" Text="查找指令…" Click="FindCommand" KeyboardAcceleratorTextOverride="Ctrl+K"/>
+       <MenuFlyoutItem x:Name="QuietCommand" Text="隐藏侧栏" Click="FocusDeskClick" KeyboardAcceleratorTextOverride="F9"/>
+       <MenuFlyoutItem x:Name="CompactPaneCommand" Text="显示左侧面板" Click="ShowOtherPane" Visibility="Collapsed"/>
+       <MenuFlyoutItem Text="工作区与快捷键…" Click="OpenStudioOptions"/>
+       <MenuFlyoutItem Text="缓存管理…" Click="OpenCache"/>
+       <MenuFlyoutItem Text="备份与磁盘空间…" Tag="safety" Click="ProjectClick"/>
+       <MenuFlyoutItem Text="从异盘备份恢复…" Tag="restore" Click="ProjectClick"/>
+       <MenuFlyoutItem Text="管理历史空间…" Tag="archive" Click="ProjectClick"/>
+       <MenuFlyoutItem x:Name="AuditMenu" Text="完整校验素材…" Tag="audit" Click="ProjectClick"/>
+      </MenuFlyout>
+     </Button.Flyout>
+    </Button>
+   <StackPanel Grid.Column="1" x:Name="Caption" Background="Transparent" Orientation="Horizontal" Spacing="11">
+    <Canvas Width="30" Height="30">
+     <Path Stroke="{StaticResource Accent}" StrokeThickness="2" Data="M27,10 A14,14 0 1 0 28,21"/>
+     <Path Fill="{StaticResource Accent}" Data="M0,21 L9,10 14,16 19,9 30,24 24,24 19,16 13,24 7,24 11,19 9,16 5,21 Z M25,0 L26,4 30,5 26,6 25,10 24,6 20,5 24,4 Z"/>
+    </Canvas>
+    <TextBlock x:Name="BrandCaption" Text="TimeCraft" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    <TextBlock x:Name="BuildCaption" Text="0.0.78" Style="{StaticResource Dim}" Margin="0,3,0,0"/>
+   </StackPanel>
+   </Grid>
+   <StackPanel x:Name="WorkTabs" Orientation="Horizontal" Grid.Column="1" Spacing="4" Margin="66,0,-66,0">
+    <Button x:Name="LibraryTab" Style="{StaticResource DeskTab}" Click="SwitchTab" Padding="17,8">
+     <StackPanel Orientation="Horizontal" Spacing="9"><FontIcon Glyph="&#xE8A9;" FontSize="16"/><TextBlock Text="素材" Style="{StaticResource DeskLabel}"/></StackPanel>
+    </Button>
+    <Button x:Name="PhotoTab" Style="{StaticResource DeskTab}" Click="SwitchTab" Padding="17,8">
+     <StackPanel Orientation="Horizontal" Spacing="9"><FontIcon Glyph="&#xEB9F;" FontSize="16"/><TextBlock Text="照片处理" Style="{StaticResource DeskLabel}"/></StackPanel>
+    </Button>
+    <Button x:Name="StackTab" Style="{StaticResource DeskTab}" Click="SwitchTab" Padding="17,8">
+     <StackPanel Orientation="Horizontal" Spacing="9"><FontIcon Glyph="&#xE81E;" FontSize="16"/><TextBlock Text="堆栈" Style="{StaticResource DeskLabel}"/></StackPanel>
+    </Button>
+    <Button x:Name="TimeTab" Style="{StaticResource DeskTab}" Click="SwitchTab" Padding="17,8">
+     <StackPanel Orientation="Horizontal" Spacing="9"><FontIcon Glyph="&#xE916;" FontSize="16"/><TextBlock Text="延时摄影" Style="{StaticResource DeskLabel}"/></StackPanel>
+    </Button>
+    <Button x:Name="EditTab" Style="{StaticResource DeskTab}" Click="SwitchTab" Padding="17,8">
+     <StackPanel Orientation="Horizontal" Spacing="9"><FontIcon Glyph="&#xE8C6;" FontSize="16"/><TextBlock Text="剪辑" Style="{StaticResource DeskLabel}"/></StackPanel>
+    </Button>
+   </StackPanel>
+   <Grid Grid.Column="2" ColumnSpacing="6" Margin="66,0,0,0" x:Name="HeaderJobs">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock x:Name="EditBackend" HorizontalAlignment="Right" Style="{StaticResource Dim}" Visibility="Collapsed"/>
+    <TextBlock x:Name="TimeBackend" HorizontalAlignment="Right" Text="30 fps  ·  预览" Style="{StaticResource Dim}" Visibility="Collapsed"/>
+    <TextBlock x:Name="Backend" HorizontalAlignment="Right" Text="实时调色" Style="{StaticResource Dim}"/>
+    <TextBlock x:Name="StackBackend" HorizontalAlignment="Right" Text="固定机位   ·   RAW" Style="{StaticResource Dim}" Visibility="Collapsed"/>
+    <StackPanel x:Name="UndoTools" Orientation="Horizontal" Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+     <Button x:Name="FindAction" Style="{StaticResource Tool}" Padding="8,6" AutomationProperties.Name="查找指令" ToolTipService.ToolTip="查找指令  ·  Ctrl+K" Click="FindCommand"><FontIcon Glyph="&#xE721;" FontSize="15"/></Button>
+     <Button x:Name="UndoEdit" Style="{StaticResource Tool}" Click="HistoryButton" Padding="8,6" AutomationProperties.Name="撤销">
+      <FontIcon Glyph="&#xE7A7;" FontSize="15"/>
+     </Button>
+     <Button x:Name="RedoEdit" Style="{StaticResource Tool}" Click="HistoryButton" Padding="8,6" AutomationProperties.Name="重做">
+      <FontIcon Glyph="&#xE7A6;" FontSize="15"/>
+     </Button>
+     <Button x:Name="ShowEdits" Style="{StaticResource Tool}" Click="ShowEditHistory" Padding="7,6" AutomationProperties.Name="当前工作台编辑历史" ToolTipService.ToolTip="当前工作台的编辑历史 · 选择一步恢复">
+      <FontIcon Glyph="&#xE81C;" FontSize="15"/>
+     </Button>
+    </StackPanel>
+    <Button x:Name="JobsButton" Grid.Column="2" Style="{StaticResource Tool}" Click="ToggleJobs" AutomationProperties.Name="任务中心">
+     <StackPanel x:Name="JobFace" Spacing="3" MinWidth="64">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
+       <FontIcon Glyph="&#xE9D5;" FontSize="15" Foreground="{StaticResource Accent}"/>
+       <TextBlock x:Name="JobsLabel" Text="任务" FontWeight="SemiBold"/>
+      </StackPanel>
+      <ProgressBar x:Name="JobsBar" Visibility="Collapsed" Height="3" Maximum="1"/>
+     </StackPanel>
+    </Button>
+   </Grid>
+  </Grid>
+  <Border x:Name="JobsPanel" Grid.Row="1" Grid.RowSpan="2" Canvas.ZIndex="60" Width="430" HorizontalAlignment="Right"
+          Background="#1A1D21" BorderBrush="#41454D" BorderThickness="1,1,0,0" Visibility="Collapsed">
+   <Grid RowSpacing="14" Padding="18,14,16,16">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Grid>
+     <TextBlock Text="任务中心" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <Button HorizontalAlignment="Right" Margin="0,0,44,0" Content="缓存管理" Style="{StaticResource Tool}" Click="OpenCache"/>
+     <Button Click="ToggleJobs" HorizontalAlignment="Right" Style="{StaticResource Tool}" AutomationProperties.Name="收起任务中心">
+      <FontIcon Glyph="&#xE711;" FontSize="14"/>
+     </Button>
+    </Grid>
+    <StackPanel Grid.Row="1" Spacing="6">
+     <Grid>
+      <TextBlock x:Name="JobsSummary" Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+      <Button x:Name="JobsPause" Click="PauseJobs" HorizontalAlignment="Right" FontSize="13" Content="暂停队列"/>
+     </Grid>
+     <TextBlock x:Name="JobsHint" Style="{StaticResource Dim}"/>
+    </StackPanel>
+    <ScrollViewer Grid.Row="2" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+     <StackPanel x:Name="JobsList" Spacing="9" Margin="0,0,8,0"/>
+    </ScrollViewer>
+    <Grid Grid.Row="3" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+     <TextBlock Text="本次会话  ·  清除记录会保留文件" Style="{StaticResource Dim}"/>
+     <Button x:Name="JobsClear" Click="ClearJobs" Content="清除记录" HorizontalAlignment="Right" Style="{StaticResource Tool}"/>
+    </Grid>
+   </Grid>
+  </Border>
+  <Border x:Name="CachePanel" Grid.Row="1" Grid.RowSpan="2" Canvas.ZIndex="61" Width="444" HorizontalAlignment="Right"
+          Background="#1A1D21" BorderBrush="#41454D" BorderThickness="1,1,0,0" Visibility="Collapsed">
+   <Grid Padding="20,14,14,16" RowSpacing="13">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid>
+     <TextBlock Text="缓存管理" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+      <Button x:Name="CacheRefresh" Style="{StaticResource Tool}" Click="ScanCache" Content="刷新"/>
+      <Button Click="CloseCache" Style="{StaticResource Tool}" AutomationProperties.Name="收起缓存管理">
+       <FontIcon Glyph="&#xE711;" FontSize="14"/>
+      </Button>
+     </StackPanel>
+    </Grid>
+    <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+     <StackPanel Spacing="15" Margin="0,0,8,0">
+      <Border Background="#23272D" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="7" Padding="15">
+       <StackPanel Spacing="9">
+        <Grid>
+         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="运行缓存" FontWeight="SemiBold"/>
+          <TextBlock x:Name="CachePercent" Foreground="{StaticResource Accent}"/>
+         </StackPanel>
+         <Button HorizontalAlignment="Right" Content="缓存设置…" Style="{StaticResource Tool}" Click="ConfigureCache"/>
+        </Grid>
+        <TextBlock x:Name="CacheTotal" FontSize="23" FontWeight="SemiBold" Text="正在统计…"/>
+        <Grid x:Name="CacheBar" Height="9" CornerRadius="4">
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
+         </Grid.ColumnDefinitions>
+         <Border Background="#E9B26F"/><Border Grid.Column="1" Background="#7EA1D1"/>
+         <Border Grid.Column="2" Background="{StaticResource Edge}"/>
+        </Grid>
+        <StackPanel x:Name="CacheBreakdown" Spacing="6" Margin="0,5,0,0"/>
+        <TextBlock x:Name="CacheRemaining" Foreground="{StaticResource Accent}" TextWrapping="Wrap" FontSize="13"/>
+        <TextBlock x:Name="CacheDisk" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+        <TextBlock x:Name="CachePath" Style="{StaticResource Dim}" TextWrapping="Wrap" MaxLines="2" IsTextSelectionEnabled="True"/>
+       </StackPanel>
+      </Border>
+      <StackPanel Spacing="6">
+       <TextBlock Text="代理空间预估" FontWeight="SemiBold"/>
+       <TextBlock x:Name="CacheEstimate" TextWrapping="Wrap" FontSize="13"/>
+       <TextBlock x:Name="CacheQueued" TextWrapping="Wrap" FontSize="13"/>
+       <TextBlock Text="按全部新建估算。复用已有代理会减少实际写入。" TextWrapping="Wrap" Style="{StaticResource Dim}"/>
+      </StackPanel>
+      <Border Height="1" Background="{StaticResource Edge}"/>
+      <StackPanel Spacing="8">
+       <Grid>
+        <TextBlock Text="闲置代理" FontWeight="SemiBold"/>
+        <TextBlock x:Name="CacheEligible" Foreground="#8FD0B1" HorizontalAlignment="Right"/>
+       </Grid>
+       <CheckBox x:Name="CacheAutomatic" Click="AutoCacheChanged" Content="本次运行额度不足时自动回收" FontSize="13"/>
+       <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Text="优先回收最久未使用的代理。跳过占用中、无法验证的文件和链接。原片、工程、堆栈断点和成片始终保留。"/>
+       <Grid ColumnSpacing="10">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <ComboBox x:Name="CacheTarget" SelectedIndex="0" HorizontalAlignment="Stretch" AutomationProperties.Name="手动回收目标">
+         <x:String>释放约 50 MB</x:String><x:String>释放约 200 MB</x:String><x:String>全部闲置代理</x:String>
+        </ComboBox>
+        <Button x:Name="CacheClean" Grid.Column="1" Content="回收代理…" Style="{StaticResource Gold}" Click="RecycleCache" IsEnabled="False"/>
+       </Grid>
+      </StackPanel>
+      <Border Height="1" Background="{StaticResource Edge}"/>
+      <Grid ColumnSpacing="8">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <StackPanel Spacing="5">
+        <TextBlock Text="内存预览" FontWeight="SemiBold"/>
+        <TextBlock x:Name="CacheMemory" TextWrapping="Wrap" Style="{StaticResource Dim}"/>
+       </StackPanel>
+       <Button Grid.Column="1" Content="释放预览内存" Click="ReleasePreviewCache" VerticalAlignment="Center" FontSize="13"/>
+      </Grid>
+      <TextBlock Text="仅释放选片和剪辑的内存缓存，已显示的画面会保留。" TextWrapping="Wrap" Style="{StaticResource Dim}"/>
+     </StackPanel>
+    </ScrollViewer>
+    <Grid Grid.Row="2" Padding="0,12,0,0" BorderBrush="{StaticResource Edge}" BorderThickness="0,1,0,0" ColumnSpacing="6">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="CacheNotice" TextWrapping="Wrap" Style="{StaticResource Dim}"/>
+     <Button Grid.Column="1" Click="ToggleJobs" Style="{StaticResource Tool}" Content="任务中心 →"/>
+    </Grid>
+   </Grid>
+  </Border>
+  <Grid x:Name="FramingPanel" Grid.RowSpan="3" Canvas.ZIndex="68" Visibility="Collapsed" Background="{StaticResource CanvasBase}"
+        TabFocusNavigation="Cycle" KeyDown="FramingKey">
+   <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition/><RowDefinition Height="60"/></Grid.RowDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="298"/></Grid.ColumnDefinitions>
+   <Grid Grid.ColumnSpan="2" Background="{StaticResource Top}" Padding="22,0,162,0">
+    <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+     <FontIcon Glyph="&#xE7A8;" FontSize="17" Foreground="{StaticResource Accent}"/>
+     <TextBlock Text="裁剪与镜头" FontSize="16" FontWeight="SemiBold"/>
+     <TextBlock x:Name="FramingContext" VerticalAlignment="Center" Style="{StaticResource Dim}"/>
+    </StackPanel>
+    <TextBlock x:Name="FramingSize" Foreground="{StaticResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+   </Grid>
+   <Grid x:Name="CropViewport" Grid.Row="1" Margin="22">
+    <Image x:Name="FramingImage" Stretch="Uniform" IsHitTestVisible="False"/>
+    <Canvas x:Name="FramingCanvas" Background="Transparent" SizeChanged="FramingResize" PointerPressed="FrameDown"
+      PointerMoved="FrameMove" PointerReleased="FrameUp" PointerCanceled="FrameLost" PointerCaptureLost="FrameLost"/>
+   </Grid>
+   <Grid x:Name="InspectionPanel" Grid.Row="1" Background="#111316" Visibility="Collapsed" Margin="12,0,12,0">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="34"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Disabled" Padding="0,8">
+     <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button x:Name="InspectPair" Content="分屏对比" Style="{StaticResource Tool}" Click="InspectLayout"/>
+      <Button x:Name="InspectCorners" Content="四角同步" Style="{StaticResource Tool}" Click="InspectLayout"/>
+      <ComboBox x:Name="InspectMode" SelectedIndex="0" Width="134" SelectionChanged="InspectModeChanged"
+                AutomationProperties.Name="原片校正对照项目">
+       <x:String>对齐对比</x:String><x:String>仅看色差</x:String><x:String>仅看暗角</x:String><x:String>未校正原片</x:String>
+      </ComboBox>
+      <Rectangle Width="1" Fill="{StaticResource Edge}" Margin="4,5"/>
+      <Button x:Name="Inspect1" Content="100%" Style="{StaticResource Tool}" Click="InspectZoomClick"/>
+      <Button x:Name="Inspect2" Content="200%" Style="{StaticResource Tool}" Click="InspectZoomClick"/>
+      <Button x:Name="Inspect4" Content="400%" Style="{StaticResource Tool}" Click="InspectZoomClick"/>
+      <Button x:Name="InspectReset" Content="复位" Style="{StaticResource Tool}" Click="InspectResetClick"/>
+      <CheckBox x:Name="InspectMarks" Content="标出星点" IsChecked="True" MinWidth="0" Click="InspectMarksClick"/>
+      <CheckBox x:Name="InspectLift" Content="显示 ×4" MinWidth="0" Click="InspectLiftClick" ToolTipService.ToolTip="只提亮屏幕显示，测量和输出不变"/>
+     </StackPanel>
+    </ScrollViewer>
+    <Grid Grid.Row="1" Background="{StaticResource Top}" ColumnSpacing="6" Padding="10,0">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="InspectLeft" VerticalAlignment="Center" Style="{StaticResource Dim}"/>
+     <TextBlock x:Name="InspectRight" Grid.Column="1" VerticalAlignment="Center" Foreground="{StaticResource Accent}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+    </Grid>
+    <Grid Grid.Row="2" Background="#101113">
+     <Canvas x:Name="InspectView" Background="Transparent" SizeChanged="InspectResize" PointerPressed="InspectDown"
+       PointerMoved="InspectMove" PointerReleased="InspectUp" PointerCanceled="InspectLost" PointerCaptureLost="InspectLost" PointerWheelChanged="InspectWheel"/>
+     <StackPanel x:Name="InspectWait" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" MaxWidth="480">
+      <ProgressRing x:Name="InspectProgress" Width="34" Height="34" IsActive="False"/>
+      <TextBlock x:Name="InspectMessage" TextWrapping="Wrap" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>
+      <Button x:Name="InspectRetry" Click="InspectRetryClick" Content="重新读取原片" HorizontalAlignment="Center"/>
+     </StackPanel>
+    </Grid>
+    <Grid Grid.Row="3" Background="{StaticResource Top}" Padding="14,10" ColumnSpacing="14" RowSpacing="5">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="InspectSample" Foreground="{StaticResource Accent}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+     <TextBlock Text="星点半径  ·  px" Grid.Column="1" Style="{StaticResource Dim}" ToolTipService.ToolTip="RGB 等权二阶矩半径，仅比较横向色差校正前后"/>
+     <TextBlock Text="暗角补偿  ·  背景波动" Grid.Column="2" Style="{StaticResource Dim}" ToolTipService.ToolTip="同一批暗部像素的线性亮度高频残差中位绝对偏差。含残余纹理，不等于传感器噪声。"/>
+     <TextBlock x:Name="InspectRed" Grid.Row="1" FontSize="14" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="InspectRadius" Grid.Row="1" Grid.Column="1" FontSize="14" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="InspectNoise" Grid.Row="1" Grid.Column="2" FontSize="14" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="InspectBlue" Grid.Row="2" FontSize="14" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="InspectOffset" Grid.Row="2" Grid.Column="1" Style="{StaticResource Dim}"/>
+     <TextBlock x:Name="InspectGain" Grid.Row="2" Grid.Column="2" Style="{StaticResource Dim}"/>
+    </Grid>
+   </Grid>
+   <ScrollViewer x:Name="FramingScroll" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto" Background="{StaticResource Panel}">
+    <ContentControl x:Name="FramingTools" HorizontalContentAlignment="Stretch">
+    <StackPanel Padding="18,14,18,24" Spacing="7">
+     <StackPanel x:Name="InspectNavigator" Visibility="Collapsed" Spacing="7">
+      <Grid>
+       <TextBlock Text="原片检查" FontWeight="SemiBold"/>
+       <TextBlock x:Name="InspectSize" HorizontalAlignment="Right" Style="{StaticResource Dim}"/>
+      </Grid>
+      <Grid x:Name="InspectMap" Height="134" Background="{StaticResource CanvasBase}" PointerPressed="InspectLocate" SizeChanged="InspectMapResize">
+       <Image x:Name="InspectOverview" Stretch="Uniform" IsHitTestVisible="False"/>
+       <Canvas x:Name="InspectRegions" IsHitTestVisible="False"/>
+      </Grid>
+      <Grid x:Name="InspectSeek" ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <NumberBox x:Name="InspectFrame" Minimum="1" SpinButtonPlacementMode="Compact" AutomationProperties.Name="检查帧号"/>
+       <Button x:Name="InspectGo" Grid.Column="1" Content="试算" Click="InspectSeekClick"/>
+       <Button x:Name="InspectHome" Grid.Column="2" Content="当前帧" Click="InspectSeekClick"/>
+      </Grid>
+      <TextBlock x:Name="InspectFile" Style="{StaticResource Dim}"/>
+      <TextBlock x:Name="InspectHelp" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+      <Rectangle Height="1" Fill="{StaticResource Edge}" Margin="0,5"/>
+     </StackPanel>
+     <StackPanel x:Name="CropOptions" Spacing="7">
+     <TextBlock Text="取景比例" FontWeight="SemiBold"/>
+     <ComboBox x:Name="FramingRatio" HorizontalAlignment="Stretch" AutomationProperties.Name="取景比例" SelectionChanged="RatioChanged">
+      <ComboBoxItem Content="自由裁剪"/><ComboBoxItem Content="原始比例"/><ComboBoxItem Content="3 ∶ 2"/>
+      <ComboBoxItem Content="4 ∶ 3"/><ComboBoxItem Content="16 ∶ 9"/><ComboBoxItem Content="1 ∶ 1"/>
+      <ComboBoxItem Content="4 ∶ 5"/><ComboBoxItem Content="9 ∶ 16"/>
+      <ComboBoxItem Content="2 ∶ 3"/><ComboBoxItem Content="3 ∶ 4"/><ComboBoxItem Content="5 ∶ 4"/>
+     </ComboBox>
+     <Grid ColumnSpacing="8">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button Content="↶  左转 90°" HorizontalAlignment="Stretch" Click="RotateFraming"/>
+      <Button Content="↷  右转 90°" Grid.Column="1" x:Name="FramingClockwise" HorizontalAlignment="Stretch" Click="RotateFraming"/>
+     </Grid>
+     <Grid Margin="0,12,0,0">
+      <TextBlock Text="水平拉直" FontWeight="SemiBold"/>
+      <TextBlock x:Name="FramingDegrees" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/>
+     </Grid>
+     <Slider x:Name="FramingAngle" Minimum="-45" Maximum="45" StepFrequency="0.1" SmallChange="0.1" ValueChanged="LensChanged" AutomationProperties.Name="拉直角度"/>
+     <ToggleButton x:Name="FramingLevel" Content="沿地平线画线拉直" HorizontalAlignment="Stretch" Click="LevelFraming"/>
+     <Rectangle Height="1" Fill="#383C42" Margin="0,8"/>
+     </StackPanel>
+     <Grid>
+      <TextBlock FontWeight="SemiBold" Text="镜头校正" VerticalAlignment="Center"/>
+      <Button x:Name="RemoveOptics" Content="移除配置" HorizontalAlignment="Right" Style="{StaticResource Tool}" FontSize="12" Padding="6,3" Click="RemoveLens"/>
+     </Grid>
+     <TextBlock x:Name="LensInfo" TextWrapping="Wrap" Style="{StaticResource Dim}"/>
+     <Button x:Name="LensLink" Content="从堆栈原片目录识别" Click="ChooseLensFolder" Visibility="Collapsed" HorizontalAlignment="Stretch"/>
+     <Button x:Name="LensAuto" Click="AutoLensClick" HorizontalAlignment="Stretch" Padding="4,6"
+             ToolTipService.ToolTip="按机身、卡口、镜头、焦距和光圈匹配本地标定。序列会先核对整段拍摄参数。">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+       <FontIcon Glyph="&#xE721;" FontSize="14"/><TextBlock Text="自动匹配并校正" FontSize="13"/>
+      </StackPanel>
+     </Button>
+     <TextBlock x:Name="LensNote" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Accent}"/>
+     <StackPanel x:Name="LensSettings" Spacing="4" Visibility="Collapsed">
+      <TextBlock x:Name="LensApplied" TextWrapping="Wrap" FontSize="12"/>
+      <StackPanel Orientation="Horizontal" Spacing="20">
+       <CheckBox x:Name="LensShape" Content="畸变" MinWidth="0" Click="LensOptionClick"/>
+       <CheckBox x:Name="LensCA" Content="横向色差" MinWidth="0" Click="LensOptionClick"/>
+      </StackPanel>
+      <Grid>
+       <CheckBox x:Name="LensLightOn" Content="自动暗角补偿" MinWidth="0" Click="LensOptionClick"/>
+       <TextBlock x:Name="LensGainLabel" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/>
+      </Grid>
+      <Slider x:Name="LensGain" Minimum="0" Maximum="100" StepFrequency="1" ValueChanged="LensStrengthChanged" AutomationProperties.Name="自动暗角补偿强度"/>
+      <CheckBox x:Name="LensProtect" Content="暗角提亮上限 2 EV" Click="LensOptionClick" FontSize="13"
+                ToolTipService.ToolTip="减少星空暗部噪声。关闭后按标定充分补偿，边角噪声可能更明显。"/>
+     </StackPanel>
+     <ToggleButton x:Name="LensBrowse" Content="选择或导入配置文件" HorizontalAlignment="Stretch" Click="BrowseLens"/>
+     <StackPanel x:Name="LensCustom" Visibility="Collapsed" Spacing="6">
+      <AutoSuggestBox x:Name="LensSearch" PlaceholderText="搜索镜头型号" SuggestionChosen="LensChosen" TextChanged="LensSearchChanged"
+                      AutomationProperties.Name="镜头配置文件" TextMemberPath="Label"/>
+      <Button x:Name="LensXml" Click="OpenLensXml" HorizontalAlignment="Stretch" Content="导入 Lensfun XML…" FontSize="12"/>
+      <TextBlock x:Name="LensChoice" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <NumberBox x:Name="LensFocal" Header="焦距 mm" Minimum="0.1" Maximum="3000" SmallChange="1"/>
+       <NumberBox Grid.Column="1" x:Name="LensAperture" Header="光圈 f/" Minimum="0" Maximum="256" SmallChange="0.1"/>
+      </Grid>
+      <NumberBox x:Name="LensSensor" Header="机身裁切系数" Minimum="0.1" Maximum="30" SmallChange="0.1"/>
+      <Button Content="采用所选配置" HorizontalAlignment="Stretch" Click="ApplySelectedLens"/>
+      <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Text="按上面的参数统一应用。全画幅填 1。光圈未知时填 0，停用自动暗角。"/>
+     </StackPanel>
+     <ToggleButton x:Name="LensFine" Content="手动微调" Click="ToggleLensFine" HorizontalAlignment="Stretch"/>
+     <StackPanel x:Name="LensManual" Spacing="5">
+      <Grid><TextBlock Text="红色通道"/><TextBlock x:Name="RedLabel" Foreground="{StaticResource Accent}" HorizontalAlignment="Right"/></Grid>
+      <Slider x:Name="RedScale" Minimum="-3" Maximum="3" StepFrequency="0.01" SmallChange="0.01" ValueChanged="LensStrengthChanged" AutomationProperties.Name="红色通道径向微调"/>
+      <Grid><TextBlock Text="蓝色通道"/><TextBlock x:Name="BlueLabel" Foreground="{StaticResource Accent}" HorizontalAlignment="Right"/></Grid>
+      <Slider x:Name="BlueScale" Minimum="-3" Maximum="3" StepFrequency="0.01" SmallChange="0.01" ValueChanged="LensStrengthChanged" AutomationProperties.Name="蓝色通道径向微调"/>
+      <TextBlock Text="以绿色通道为准，正值将该色向中心收拢。" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+     <Grid Margin="0,4,0,0">
+      <TextBlock Text="径向畸变"/>
+      <TextBlock x:Name="FramingK" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/>
+     </Grid>
+     <Slider x:Name="FramingDistortion" Minimum="-100" Maximum="100" ValueChanged="LensChanged" AutomationProperties.Name="径向畸变"/>
+     <Grid>
+      <TextBlock Text="暗角补偿"/>
+      <TextBlock x:Name="FramingFalloff" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/>
+     </Grid>
+     <Slider x:Name="FramingVignette" Minimum="-100" Maximum="100" ValueChanged="LensChanged" AutomationProperties.Name="暗角补偿"/>
+     </StackPanel>
+     <TextBlock Text="自动收紧边缘，避免黑角。蒙版和跟踪点保留在原图，随画面一起变换。" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+     <Button Content="重置取景和校正" Click="ResetFraming" HorizontalAlignment="Stretch" Margin="0,8,0,0"/>
+    </StackPanel>
+    </ContentControl>
+   </ScrollViewer>
+   <Grid Grid.Row="2" Grid.ColumnSpan="2" Background="{StaticResource Top}" Padding="18,0" ColumnSpacing="16">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" Spacing="10">
+     <ToggleButton x:Name="FramingPreview" Content="预览成片" Click="PreviewFraming"/>
+     <ToggleButton x:Name="InspectToggle" Content="原片分屏检查" Click="InspectToggleClick" ToolTipService.ToolTip="同步放大四角，检查星点色差与暗角噪声"/>
+    </StackPanel>
+    <TextBlock Grid.Column="1" x:Name="FramingHint" VerticalAlignment="Center" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+    <StackPanel Grid.Column="2" Spacing="10" Orientation="Horizontal">
+     <Button x:Name="FramingCancel" Content="取消" Click="CloseFraming"/>
+     <Button x:Name="FramingApply" Content="应用" Background="{StaticResource Accent}" Foreground="{StaticResource RailBase}" FontWeight="SemiBold" Click="CloseFraming"/>
+    </StackPanel>
+   </Grid>
+  </Grid>
+  <Grid x:Name="BlindPanel" Grid.RowSpan="3" Canvas.ZIndex="69" Visibility="Collapsed" Background="{StaticResource CanvasBase}"
+        TabFocusNavigation="Cycle" KeyDown="BlindKey">
+   <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="288"/></Grid.ColumnDefinitions>
+   <Grid Grid.ColumnSpan="2" Background="{StaticResource Top}" Padding="18,0,156,0" ColumnSpacing="18">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+     <FontIcon Glyph="&#xE7B3;" Foreground="{StaticResource Accent}" FontSize="17"/>
+     <TextBlock Text="流星盲审" FontSize="16" FontWeight="SemiBold"/>
+    </StackPanel>
+    <TextBlock Grid.Column="1" x:Name="BlindProgressText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+     <Button x:Name="BlindSave" Content="保存样本…" Click="BlindSaveClick"/>
+     <Button x:Name="BlindExit" Content="返回巡检" Click="BlindExitClick"/>
+    </StackPanel>
+   </Grid>
+   <Grid Grid.Row="1" Margin="14,14,12,0" Background="#0A0C0F">
+    <Grid x:Name="BlindImageBox" Tapped="BlindTap" SizeChanged="BlindResize" Background="Transparent">
+     <Image x:Name="BlindImage" Stretch="Uniform"/>
+     <Canvas x:Name="BlindInk" IsHitTestVisible="False"/>
+    </Grid>
+    <TextBlock x:Name="BlindEmpty" Style="{StaticResource Dim}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+   </Grid>
+   <ScrollViewer Grid.Row="1" Grid.Column="1" Background="{StaticResource Panel}" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Padding="16" Spacing="12">
+     <TextBlock Text="抽样范围" FontWeight="SemiBold"/>
+     <ComboBox x:Name="BlindScope" HorizontalAlignment="Stretch" SelectionChanged="BlindScopeChanged" AutomationProperties.Name="盲审抽样范围">
+      <x:String>全段随机</x:String><x:String>后 20% 留出区间</x:String><x:String>按轨迹均衡抽样</x:String>
+     </ComboBox>
+     <TextBlock Text="序号已打乱。只显示相邻曝光和自己的标记。用 ← → 切换样本。" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+     <TextBlock Text="查看曝光" FontWeight="SemiBold"/>
+     <Grid ColumnSpacing="4">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button x:Name="BlindEarlier" Content="前帧" Click="BlindViewClick" HorizontalAlignment="Stretch"/>
+      <Button x:Name="BlindCenter" Grid.Column="1" Content="本帧" Click="BlindViewClick" HorizontalAlignment="Stretch"/>
+      <Button x:Name="BlindLater" Grid.Column="2" Content="后帧" Click="BlindViewClick" HorizontalAlignment="Stretch"/>
+     </Grid>
+     <CheckBox x:Name="BlindDelta" Content="三帧差分增强" Click="BlindViewClick" ToolTipService.ToolTip="白色为本帧增亮，青色为前帧、红色为后帧。仅用于观察，不参与判定。"/>
+     <TextBlock x:Name="BlindViewTitle" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+     <Border Height="1" Background="#363B40"/>
+     <TextBlock Text="我的判断" FontWeight="SemiBold"/>
+     <ComboBox x:Name="BlindKind" HorizontalAlignment="Stretch" SelectedIndex="0" AutomationProperties.Name="选择盲审类别">
+      <x:String>选择类别…</x:String><x:String>1　流星</x:String><x:String>2　飞机</x:String><x:String>3　卫星</x:String>
+      <x:String>4　短时光照</x:String><x:String>5　其他 / 无事件</x:String><x:String>6　存疑</x:String>
+     </ComboBox>
+     <TextBlock Text="选类别后点亮线两端，可标多条。整帧优先记流星，其次存疑。无亮线可直接记录。" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+     <TextBlock x:Name="BlindDrawing" TextWrapping="Wrap"/>
+     <Grid ColumnSpacing="6">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button Content="撤回一笔" Click="BlindPop" HorizontalAlignment="Stretch"/>
+      <Button Grid.Column="1" Content="清除本帧" Click="BlindClear" HorizontalAlignment="Stretch"/>
+     </Grid>
+     <Button x:Name="BlindSubmit" Content="记录并继续    Enter" Click="BlindCommit" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}"/>
+     <Button x:Name="BlindPending" Content="下一张未标注" Click="BlindNavigate" HorizontalAlignment="Stretch"/>
+    </StackPanel>
+   </ScrollViewer>
+   <Grid Grid.Row="2" Grid.ColumnSpan="2" Padding="16,10" ColumnSpacing="10">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Button x:Name="BlindPrev" Content="‹  上一张" Click="BlindNavigate"/>
+    <TextBlock x:Name="BlindNotice" Grid.Column="1" Style="{StaticResource Dim}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+    <Button x:Name="BlindNext" Grid.Column="2" Content="下一张  ›" Click="BlindNavigate"/>
+   </Grid>
+  </Grid>
+  <Grid x:Name="SurveyPanel" Grid.RowSpan="3" Canvas.ZIndex="68" Visibility="Collapsed" Background="{StaticResource CanvasBase}"
+        TabFocusNavigation="Cycle" KeyDown="SurveyKey">
+   <Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="324"/></Grid.ColumnDefinitions>
+   <Grid Grid.ColumnSpan="2" Background="{StaticResource Top}" Padding="20,0,158,0" ColumnSpacing="18">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+     <FontIcon Glyph="&#xE9D2;" FontSize="16" Foreground="{StaticResource Accent}"/>
+     <TextBlock Text="星空画质巡检" FontSize="16" FontWeight="SemiBold"/>
+    </StackPanel>
+    <TextBlock x:Name="SurveyCaption" Grid.Column="1" Style="{StaticResource Dim}"/>
+    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+     <Button x:Name="BlindStart" Content="流星盲审" Click="BlindStartClick" ToolTipService.ToolTip="隐藏文件名、自动预测和候选标记，随机看图"/>
+     <Button x:Name="BlindReport" Content="样本库…" Click="BlindReportClick"/>
+     <Button x:Name="ReviewLoad" Content="打开巡检…" Click="ReviewLoadClick" ToolTipService.ToolTip="先选择对应的当前序列或原片文件夹"/>
+     <Button x:Name="ReviewSave" Content="保存巡检…" Click="ReviewSaveClick"/>
+     <Button x:Name="SurveyExit" Content="返回延时摄影" Click="SurveyClose"/>
+    </StackPanel>
+   </Grid>
+   <Grid Grid.Row="1" Grid.ColumnSpan="2" Padding="16,10" ColumnSpacing="8" Background="{StaticResource Panel}">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Button x:Name="SurveyCurrent" Content="当前序列" Click="SurveyUseCurrent"/>
+    <Button x:Name="SurveyFolder" Grid.Column="1" Content="选原片文件夹…" Click="SurveyBrowse"/>
+    <ComboBox Grid.Column="2" x:Name="SurveyTake" SelectionChanged="SurveyChangeTake" HorizontalAlignment="Stretch" PlaceholderText="支持连续编号的 NEF / TIFF，无需先生成代理"/>
+    <Button Grid.Column="3" x:Name="SurveyOptions" Content="取样设置">
+     <Button.Flyout>
+      <Flyout>
+       <StackPanel Width="302" Spacing="10">
+        <TextBlock Text="巡检范围  ·  序列帧号" FontWeight="SemiBold"/>
+        <Grid ColumnSpacing="8">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <NumberBox x:Name="SurveyFirst" Header="从" Minimum="1" Value="1" SpinButtonPlacementMode="Compact"/>
+         <NumberBox Grid.Column="1" x:Name="SurveyLast" Header="到" Minimum="1" Value="1" SpinButtonPlacementMode="Compact"/>
+         <NumberBox Grid.Column="2" x:Name="SurveyStep" Header="步长" Minimum="1" Value="1" SpinButtonPlacementMode="Compact"/>
+        </Grid>
+        <CheckBox x:Name="SurveyInclude" Content="额外检查范围内的调色关键帧" IsChecked="True"/>
+        <TextBlock Text="天空取样带  ·  从画面顶部起算" FontWeight="SemiBold"/>
+        <ComboBox x:Name="SurveyBands" SelectedIndex="0" HorizontalAlignment="Stretch">
+         <ComboBoxItem Content="常规天空     12%   /   36%"/>
+         <ComboBoxItem Content="高地平线      9%   /   28%"/>
+         <ComboBoxItem Content="开阔天空     26%   /   56%"/>
+        </ComboBox>
+        <TextBlock Text="步长为 1 时逐帧检查。抽帧保留区间首尾。更改设置后请重新巡检。" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+       </StackPanel>
+      </Flyout>
+     </Button.Flyout>
+    </Button>
+    <Button Grid.Column="4" x:Name="SurveyRun" Style="{StaticResource Gold}" Click="SurveyStart" Content="开始巡检"/>
+    <ProgressBar Grid.ColumnSpan="5" x:Name="SurveyProgress" Visibility="Collapsed" VerticalAlignment="Bottom" Margin="0,0,0,-10" Foreground="{StaticResource Accent}"/>
+   </Grid>
+   <Grid Grid.Row="2">
+    <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="180"/></Grid.RowDefinitions>
+    <Grid x:Name="SurveyViewport" Margin="16,14,16,4" Background="{StaticResource StageBase}" SizeChanged="SurveyResize" Tapped="SurveyInspectAt">
+     <Image x:Name="SurveyPhoto" IsHitTestVisible="False" Stretch="Uniform"/>
+     <Canvas x:Name="SurveyZones" IsHitTestVisible="False"/>
+     <TextBlock x:Name="SurveyEmpty" Style="{StaticResource Dim}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+     <Border VerticalAlignment="Top" HorizontalAlignment="Left" Padding="9,5" Margin="8" Background="#BA101215" CornerRadius="4">
+      <TextBlock x:Name="SurveySource" FontSize="12" Foreground="#DDE6EB"/>
+     </Border>
+    </Grid>
+    <Grid x:Name="ReviewTriptych" Visibility="Collapsed" ColumnSpacing="4" Margin="16,14,16,4" Background="Transparent" SizeChanged="ReviewResize"
+          PointerPressed="ReviewPanStart" PointerMoved="ReviewPanMove" PointerReleased="ReviewPanEnd" PointerCaptureLost="ReviewPanEnd" PointerCanceled="ReviewPanEnd" PointerWheelChanged="ReviewWheel">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Grid Grid.Column="0" Background="{StaticResource StageBase}" x:Name="CompareBefore">
+      <Image x:Name="CompareBeforeImage" Stretch="Fill" IsHitTestVisible="False"/>
+      <TextBlock x:Name="CompareBeforeState" Style="{StaticResource Dim}" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="10"/>
+      <Border VerticalAlignment="Top" Padding="10,7" Background="#C617191C">
+       <TextBlock x:Name="CompareBeforeText" FontSize="13" FontWeight="SemiBold" Foreground="#B7D8E8" TextTrimming="CharacterEllipsis"/>
+      </Border>
+     </Grid>
+     <Grid Grid.Column="1" Background="{StaticResource StageBase}" x:Name="CompareNow">
+      <Image x:Name="CompareNowImage" Stretch="Fill" IsHitTestVisible="False"/>
+      <TextBlock x:Name="CompareNowState" Style="{StaticResource Dim}" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="10"/>
+      <Border VerticalAlignment="Top" Padding="10,7" Background="#C617191C">
+       <TextBlock x:Name="CompareNowText" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis"/>
+      </Border>
+     </Grid>
+     <Grid Grid.Column="2" Background="{StaticResource StageBase}" x:Name="CompareAfter">
+      <Image x:Name="CompareAfterImage" Stretch="Fill" IsHitTestVisible="False"/>
+      <TextBlock x:Name="CompareAfterState" Style="{StaticResource Dim}" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="10"/>
+      <Border VerticalAlignment="Top" Padding="10,7" Background="#C617191C">
+       <TextBlock x:Name="CompareAfterText" FontSize="13" FontWeight="SemiBold" Foreground="#B7D8E8" TextTrimming="CharacterEllipsis"/>
+      </Border>
+     </Grid>
+    </Grid>
+    <Grid Grid.Row="1" Padding="16,6,16,10" ColumnSpacing="6">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="SurveyName" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+     <Button Grid.Column="1" x:Name="SurveyBack" Content="上一帧" Click="SurveyMove" Style="{StaticResource Tool}"/>
+     <Button Grid.Column="2" x:Name="SurveyNext" Content="下一帧" Click="SurveyMove" Style="{StaticResource Tool}"/>
+     <Button Grid.Column="3" x:Name="SurveyZoom" Content="100% 原片" Click="SurveyDetail"/>
+     <Button Grid.Column="4" x:Name="ReviewCompare" Content="三帧对照" Click="ReviewCompareClick" ToolTipService.ToolTip="对照前后最近正常帧，拖动任意画面同步平移，滚轮同步放大"/>
+     <ComboBox Grid.Column="5" x:Name="ReviewScale" Visibility="Collapsed" SelectedIndex="0" SelectionChanged="ReviewScaleChanged" AutomationProperties.Name="三帧同步放大倍率">
+      <ComboBoxItem Content="100%"/><ComboBoxItem Content="200%"/><ComboBoxItem Content="400%"/>
+     </ComboBox>
+    </Grid>
+    <Grid x:Name="EventBar" Grid.Row="2" Visibility="Collapsed" Padding="16,0,16,8" ColumnSpacing="6">
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+     </Grid.ColumnDefinitions>
+     <Button x:Name="EventPrev" Content="上一段" Click="SectionMove" Style="{StaticResource Tool}"/>
+     <Button x:Name="EventNext" Grid.Column="1" Content="下一段" Click="SectionMove" Style="{StaticResource Tool}"/>
+     <ComboBox x:Name="EventSection" Grid.Column="2" HorizontalAlignment="Stretch" SelectionChanged="SectionChanged"
+               PlaceholderText="选择异常区间" AutomationProperties.Name="按实际时间顺序选择复查区间"/>
+     <Button x:Name="EventPlay" Grid.Column="3" Content="播放区间" MinWidth="86" Click="SectionPlay" Style="{StaticResource Gold}"/>
+     <ComboBox x:Name="EventRate" Grid.Column="4" SelectedIndex="1" AutomationProperties.Name="复查播放速度">
+      <ComboBoxItem Content="1 帧/秒"/><ComboBoxItem Content="3 帧/秒"/><ComboBoxItem Content="6 帧/秒"/><ComboBoxItem Content="12 帧/秒"/>
+     </ComboBox>
+     <ToggleButton x:Name="EventLoop" Grid.Column="5" Content="循环" ToolTipService.ToolTip="循环回看当前区间"/>
+     <ToggleButton x:Name="EventOutline" Grid.Column="6" Content="亮线定位" IsChecked="True" Click="EventOutlineClick"/>
+    </Grid>
+    <Grid Grid.Row="3" Background="{StaticResource Top}" Padding="16,8,16,8">
+     <Grid.RowDefinitions><RowDefinition Height="24"/><RowDefinition/><RowDefinition Height="20"/></Grid.RowDefinitions>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="SurveyTrend" Grid.ColumnSpan="2" Foreground="#DCE1EA" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+     <Canvas Grid.Row="1" x:Name="SurveyLabels" IsHitTestVisible="False"/>
+     <Grid Grid.Row="1" Grid.Column="1">
+      <Canvas x:Name="SurveyLines" Background="Transparent" SizeChanged="SurveyResize" PointerPressed="SurveySeek" PointerMoved="SurveyHover" PointerExited="SurveyHoverExit" AutomationProperties.Name="星点画质曲线，点击定位"/>
+      <Canvas x:Name="SurveyCursor" IsHitTestVisible="False"/>
+     </Grid>
+     <TextBlock Grid.Row="2" Grid.Column="1" x:Name="SurveyAxisStart" Style="{StaticResource Dim}" FontSize="11"/>
+     <TextBlock Grid.Row="2" Grid.Column="1" x:Name="SurveyAxisEnd" HorizontalAlignment="Right" Style="{StaticResource Dim}" FontSize="11"/>
+     <TextBlock Grid.Row="2" Grid.Column="1" x:Name="SurveyTip" HorizontalAlignment="Center" Style="{StaticResource Dim}" FontSize="11"/>
+    </Grid>
+   </Grid>
+   <Grid x:Name="ReviewSide" Grid.Row="2" Grid.Column="1" Background="{StaticResource Panel}" Padding="16,14,16,10" RowSpacing="9" SizeChanged="ReviewSideResize">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+     <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Grid ColumnSpacing="8">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="ReviewHeading" Text="复查清单" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <Button Grid.Column="1" x:Name="TrailReport" Content="误报分析…" Click="TrailReportClick" Style="{StaticResource Tool}" ToolTipService.ToolTip="按人工分类统计，查看误报并导出逐帧 CSV"/>
+    </Grid>
+    <TextBlock Grid.Row="1" x:Name="SurveyStats" TextWrapping="Wrap" FontSize="12" LineHeight="17" Foreground="#D3DAE1"/>
+    <Border Grid.Row="2" Background="#181B1F" Padding="12,10" CornerRadius="5">
+     <StackPanel Spacing="5">
+      <TextBlock x:Name="TrailTitle" Foreground="{StaticResource Accent}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      <TextBlock x:Name="TrailWhy" FontSize="12" TextWrapping="Wrap" Foreground="#D1D7DD"/>
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="人工分类" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
+       <ComboBox x:Name="TrailLabel" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="TrailLabelChanged" AutomationProperties.Name="人工分类">
+        <x:String>未标注</x:String><x:String>流星</x:String><x:String>飞机</x:String><x:String>卫星</x:String>
+        <x:String>短时光照</x:String><x:String>其他 / 非事件</x:String><x:String>存疑</x:String>
+       </ComboBox>
+       <Button x:Name="TrailGroup" Grid.Column="2" Content="整轨…" Click="TrailGroupClick" Style="{StaticResource Tool}" ToolTipService.ToolTip="将本帧人工分类应用到同一运动轨迹"/>
+      </Grid>
+      <TextBlock x:Name="SurveyLabel" Foreground="{StaticResource Accent}" FontSize="12" TextWrapping="Wrap"/>
+      <TextBlock x:Name="SurveyWhy" TextWrapping="Wrap" Style="{StaticResource Dim}" LineHeight="17" MaxLines="4" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+    </Border>
+    <ComboBox Grid.Row="3" x:Name="SurveyFilter" SelectionChanged="SurveyRefilter" HorizontalAlignment="Stretch" AutomationProperties.Name="按异常类型筛选或排序"/>
+    <Grid Grid.Row="4" ColumnSpacing="6">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Button x:Name="SurveyPriorMark" Content="上一个标记" HorizontalAlignment="Stretch" Click="SurveyMove"/>
+     <Button Grid.Column="1" x:Name="SurveyAfterMark" Content="下一个标记" HorizontalAlignment="Stretch" Click="SurveyMove"/>
+    </Grid>
+    <TextBlock Grid.Row="5" x:Name="SurveyListHint" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+    <ListView Grid.Row="6" x:Name="SurveyList" SelectionMode="Single" SelectionChanged="SurveyChoose" Background="#171A1E" CornerRadius="4" AutomationProperties.Name="巡检结果"/>
+    <Button Grid.Row="7" x:Name="SurveyLocate" Style="{StaticResource Gold}" Content="定位到延时时间线" HorizontalAlignment="Stretch" Click="SurveyJump"/>
+   </Grid>
+   <Grid Grid.Row="3" Grid.ColumnSpan="2" Background="#24282D" Padding="16,8" ColumnSpacing="8">
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollBarVisibility="Disabled">
+     <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button x:Name="ReviewProtect" Content="联动保护…" Click="ReviewProtectClick" ToolTipService.ToolTip="把本次巡检的流星位置送入堆栈，或在当前序列保护天空和短时光照"/>
+      <Button x:Name="ReviewNormal" Content="确认正常" Click="ReviewMarkClick"/>
+      <Button x:Name="ReviewDefect" Content="确认异常" Click="ReviewMarkClick"/>
+      <Button x:Name="ReviewKeep" Content="人工保护" Click="ReviewMarkClick"/>
+      <Button x:Name="ReviewReset" Content="还原本帧" Click="ReviewMarkClick" Style="{StaticResource Tool}"/>
+      <Button x:Name="ReviewUndo" Content="撤销复核" Click="ReviewMarkClick" Style="{StaticResource Tool}"/>
+      <Border Background="{StaticResource Edge}" Width="1" Margin="5,3"/>
+      <Button x:Name="ReviewSkip" Content="跳过" Click="ReviewMarkClick" ToolTipService.ToolTip="输出减少一帧，不删除原片"/>
+      <Button x:Name="ReviewPrevious" Content="用前帧替换" Click="ReviewMarkClick"/>
+      <Button x:Name="ReviewFollowing" Content="用后帧替换" Click="ReviewMarkClick"/>
+     </StackPanel>
+    </ScrollViewer>
+    <Button x:Name="ReviewApply" Grid.Column="1" Content="处理后加入剪辑…" Click="ReviewApplyClick" Style="{StaticResource Gold}"/>
+   </Grid>
+   <TextBlock Grid.Row="4" Grid.ColumnSpan="2" x:Name="SurveyStatus" Padding="18,9" Style="{StaticResource Dim}"/>
+  </Grid>
+  <Button x:Name="ProjectShield" Grid.RowSpan="3" Canvas.ZIndex="69" Visibility="Collapsed" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Opacity="0" AllowFocusOnInteraction="True" AutomationProperties.Name="正在处理工程" TabFocusNavigation="Cycle"/>
+  <Border x:Name="ProjectBanner" Visibility="Collapsed" Grid.Row="1" Canvas.ZIndex="70" CornerRadius="6" BorderThickness="1" BorderBrush="{StaticResource Edge}" VerticalAlignment="Top" HorizontalAlignment="Right" Background="#F82B3037" Margin="12" Padding="12,7,6,7" MaxWidth="560">
+   <Grid ColumnSpacing="10">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock x:Name="ProjectNotice" Foreground="{StaticResource Reading}" TextWrapping="Wrap" IsTextSelectionEnabled="True" VerticalAlignment="Center" FontSize="13"/>
+    <Button x:Name="ProjectReadCancel" Grid.Column="1" Visibility="Collapsed" Click="CancelProjectRead" Style="{StaticResource Tool}" Content="取消打开" VerticalAlignment="Center"/>
+    <Button x:Name="ProjectReadClose" Grid.Column="1" Click="CloseProjectNotice" Style="{StaticResource Tool}" Padding="7,5" VerticalAlignment="Top" AutomationProperties.Name="关闭工程提示"><FontIcon Glyph="&#xE711;" FontSize="12"/></Button>
+   </Grid>
+  </Border>
+  <Grid x:Name="LibraryWorkspace" Visibility="Collapsed" Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource CanvasBase}" ColumnSpacing="1" RowSpacing="1">
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="LibraryLeft" Width="222"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="LibraryRight" Width="268"/></Grid.ColumnDefinitions>
+   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid Background="{StaticResource Panel}">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <StackPanel Padding="14,16,14,10" Spacing="7">
+     <Button x:Name="LibraryFolder" Style="{StaticResource Gold}" Content="＋  导入文件夹" HorizontalAlignment="Stretch" Click="PickLibrary"/>
+     <Button x:Name="LibraryFiles" Content="添加文件…" Click="PickLibrary" HorizontalAlignment="Stretch"/>
+     <CheckBox x:Name="LibraryRecursive" Content="包含子文件夹" IsChecked="True" FontSize="13"/>
+     <Button Content="从当前工程收集" Click="CollectLibrary" HorizontalAlignment="Stretch" ToolTipService.ToolTip="收集四个工作台引用的原片和配乐"/>
+     <ProgressBar x:Name="LibraryProgress" Visibility="Collapsed" IsIndeterminate="True"/>
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled">
+     <StackPanel Spacing="5" Padding="12,0,12,16">
+      <Border Height="1" Background="{StaticResource Edge}" Margin="0,4,0,6"/>
+      <TextBlock Text="素材库" Style="{StaticResource SectionHeading}" Margin="4,0,0,4"/>
+      <ListView x:Name="LibraryKinds" SelectionChanged="LibraryKindChange" MinHeight="0"/>
+      <Border Height="1" Background="{StaticResource Edge}" Margin="0,8"/>
+      <ComboBox x:Name="QuickFilter" AutomationProperties.Name="快速筛选" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="LibraryFilterChange">
+       <x:String>全部状态</x:String><x:String>隐藏已拒绝</x:String><x:String>完全未标记</x:String><x:String>已同步调色</x:String><x:String>未同步调色</x:String><x:String>仅 RAW</x:String><x:String>仅 TIFF</x:String>
+      </ComboBox>
+      <TextBlock Text="所在目录" Style="{StaticResource SectionHeading}" Margin="4,0,0,4"/>
+      <ComboBox x:Name="LibraryFolders" HorizontalAlignment="Stretch" SelectionChanged="LibraryFilterChange"/>
+      <TextBlock x:Name="LibraryTakesTitle" Text="拍摄序列" FontWeight="SemiBold" Margin="4,12,0,5"/>
+      <ListView x:Name="LibraryTakes" SelectionChanged="LibraryFilterChange" MaxHeight="320" MinHeight="0"/>
+      <Button x:Name="LibraryBreak" Click="SplitTake" Content="从此帧分段" HorizontalAlignment="Stretch" ToolTipService.ToolTip="再次点击可撤销这处分段，不移动原片"/>
+      <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Text="至少 3 张连续编号的 NEF 或 TIFF。按拍摄间隔分段。" Margin="4,3,4,0"/>
+     </StackPanel>
+    </ScrollViewer>
+   </Grid>
+   <Grid Grid.Column="1">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition x:Name="StageRow" Height="0"/><RowDefinition x:Name="TileRow" Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel Background="{StaticResource Top}" Spacing="9" Padding="12,10,12,9">
+     <Grid ColumnSpacing="10">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal" Spacing="2">
+       <Button x:Name="LibraryGridButton" Style="{StaticResource Tool}" Tag="grid" Click="ChangeLibraryView" Content="▦  网格"/>
+       <Button x:Name="LibraryViewer" Style="{StaticResource Tool}" Tag="view" Click="ChangeLibraryView" Content="大图"/>
+       <Button x:Name="LibraryCompare" Style="{StaticResource Tool}" Tag="compare" Click="ChangeLibraryView" Content="对比" ToolTipService.ToolTip="按住 Ctrl 选中两张照片"/>
+       <Button x:Name="LibraryFull" Style="{StaticResource Tool}" Tag="full" Click="ChangeLibraryView" Content="全屏"/>
+      </StackPanel>
+      <TextBox Grid.Column="1" x:Name="LibrarySearch" PlaceholderText="文件名、相机、ISO…" AutomationProperties.Name="搜索素材" TextChanged="LibraryFind"/>
+      <ComboBox Grid.Column="2" x:Name="LibraryOrder" SelectedIndex="0" SelectionChanged="LibraryFilterChange" AutomationProperties.Name="素材排序">
+       <x:String>文件名 ↑</x:String><x:String>拍摄时间 ↑</x:String><x:String>星级 ↓</x:String>
+      </ComboBox>
+     </Grid>
+     <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+      <StackPanel Orientation="Horizontal" Spacing="7">
+       <ComboBox x:Name="LibraryFlagFilter" SelectedIndex="0" SelectionChanged="LibraryFilterChange" AutomationProperties.Name="旗标筛选">
+        <x:String>所有旗标</x:String><x:String>已选中</x:String><x:String>已拒绝</x:String><x:String>无旗标</x:String>
+       </ComboBox>
+       <ComboBox x:Name="LibraryStarFilter" SelectedIndex="0" SelectionChanged="LibraryFilterChange" AutomationProperties.Name="最低星级">
+        <x:String>所有星级</x:String><x:String>≥ 1 星</x:String><x:String>≥ 2 星</x:String><x:String>≥ 3 星</x:String><x:String>≥ 4 星</x:String><x:String>5 星</x:String><x:String>未评级</x:String>
+       </ComboBox>
+       <ComboBox x:Name="LibraryColorFilter" SelectedIndex="0" SelectionChanged="LibraryFilterChange" AutomationProperties.Name="颜色筛选">
+        <x:String>所有颜色</x:String><x:String>红色</x:String><x:String>黄色</x:String><x:String>绿色</x:String><x:String>蓝色</x:String><x:String>紫色</x:String><x:String>无颜色</x:String>
+       </ComboBox>
+       <Button Content="清除筛选" Click="LibraryReset" Style="{StaticResource Tool}" Padding="5,4"/>
+       <Button Content="全选" Tag="all" Click="LibraryRange" Style="{StaticResource Tool}" Padding="5,4"/>
+       <Button Content="选择区间…" Tag="range" Click="LibraryRange" Style="{StaticResource Tool}" Padding="5,4"/>
+      </StackPanel>
+     </ScrollViewer>
+    </StackPanel>
+    <Grid Grid.Row="1" x:Name="LibraryStage" Background="#0E1012" Visibility="Collapsed" ColumnSpacing="2">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="CompareColumn" Width="0"/></Grid.ColumnDefinitions>
+     <ScrollViewer x:Name="LargeScroll" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Auto" VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto">
+      <Grid x:Name="LargeCanvas"><Image x:Name="LibraryLarge" Stretch="Uniform" DoubleTapped="LargeDouble"/></Grid>
+     </ScrollViewer>
+     <ScrollViewer Grid.Column="1" x:Name="CompareScroll" Visibility="Collapsed" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Auto" VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto">
+      <Grid x:Name="CompareCanvas"><Image x:Name="LibrarySecond" Stretch="Uniform" DoubleTapped="LargeDouble"/></Grid>
+     </ScrollViewer>
+     <TextBlock x:Name="PairLeftName" Visibility="Collapsed" Style="{StaticResource Dim}" Foreground="{StaticResource Reading}" VerticalAlignment="Top" HorizontalAlignment="Left" Padding="8,5" Margin="8" IsHitTestVisible="False" />
+     <TextBlock Grid.Column="1" x:Name="PairRightName" Visibility="Collapsed" Style="{StaticResource Dim}" Foreground="{StaticResource Accent}" VerticalAlignment="Top" HorizontalAlignment="Left" Padding="8,5" Margin="8" IsHitTestVisible="False"/>
+     <TextBlock x:Name="LargeHint" VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+    </Grid>
+    <GridView Grid.Row="2" x:Name="LibraryTiles" SelectionMode="Extended" IsMultiSelectCheckBoxEnabled="False" Margin="9,6,0,0"
+       SelectionChanged="LibrarySelected" ContainerContentChanging="LibraryTileChanged" DoubleTapped="LibraryDouble"
+       IsItemClickEnabled="False" AutomationProperties.Name="缩略图与胶片栏">
+     <GridView.Resources>
+      <Thickness x:Key="GridViewItemSelectedBorderThickness">1</Thickness>
+      <SolidColorBrush x:Key="GridViewItemSelectedInnerBorderBrush" Color="Transparent"/>
+      <SolidColorBrush x:Key="GridViewItemSelectedBorderBrush" Color="#818990"/>
+      <SolidColorBrush x:Key="GridViewItemSelectedPointerOverBorderBrush" Color="#939AA1"/>
+      <SolidColorBrush x:Key="GridViewItemSelectedPressedBorderBrush" Color="#90979E"/>
+      <SolidColorBrush x:Key="GridViewItemPointerOverBorderBrush" Color="#51565C"/>
+     </GridView.Resources>
+     <GridView.ItemsPanel><ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" ItemWidth="182" ItemHeight="164"/></ItemsPanelTemplate></GridView.ItemsPanel>
+     <GridView.ItemTemplate>
+      <DataTemplate>
+       <Grid Width="172" Height="154" Background="#24272B" Padding="6" CornerRadius="3" RowSpacing="3">
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="18"/></Grid.RowDefinitions>
+        <TextBlock FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+        <Image Stretch="Uniform"/>
+        <TextBlock Grid.Row="1" FontSize="12" TextTrimming="CharacterEllipsis" Margin="2,0"/>
+        <TextBlock Grid.Row="2" FontSize="12" Foreground="{StaticResource Accent}" Margin="2,0"/>
+        <Border Grid.Row="2" Width="10" Height="10" CornerRadius="5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0"/>
+       </Grid>
+      </DataTemplate>
+     </GridView.ItemTemplate>
+    </GridView>
+    <StackPanel x:Name="LibraryWelcome" Grid.Row="1" Grid.RowSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12">
+     <FontIcon Glyph="&#xE8A9;" FontSize="38" Foreground="{StaticResource Accent}"/>
+     <TextBlock Text="添加拍摄素材" x:Name="LibraryWelcomeTitle" FontSize="23" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+     <TextBlock x:Name="LibraryWelcomeHint" Text="拖入文件或文件夹，原片保留在原位置" Style="{StaticResource Dim}" TextAlignment="Center"/>
+     <Button Content="选择文件…" Style="{StaticResource Gold}" HorizontalAlignment="Center" Click="PickLibrary"/>
+    </StackPanel>
+    <Grid Grid.Row="3" Height="42" Padding="12,0" Background="{StaticResource Top}" ColumnSpacing="8">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="LibraryCounts" Style="{StaticResource Dim}"/>
+     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+      <Button Style="{StaticResource Tool}" Tag="back" Click="ChangeLibraryView" Content="‹" AutomationProperties.Name="上一项"/>
+      <Button Style="{StaticResource Tool}" Tag="next" Click="ChangeLibraryView" Content="›" AutomationProperties.Name="下一项"/>
+      <StackPanel x:Name="PairTools" Visibility="Collapsed" Spacing="4" Orientation="Horizontal">
+       <Button x:Name="PairSwap" Style="{StaticResource Tool}" Content="交换" Click="PairAction" ToolTipService.ToolTip="交换参考与候选"/>
+       <Button x:Name="PairZoom" Style="{StaticResource Tool}" Content="同步 100%" Click="PairAction" ToolTipService.ToolTip="同步缩放，两张对齐浏览  ·  Z"/>
+      </StackPanel>
+      <Button x:Name="LibraryFit" Style="{StaticResource Tool}" Tag="view" Click="ChangeLibraryView" Content="适合窗口"/>
+      <Button x:Name="LibraryOne" Style="{StaticResource Tool}" Tag="one" Click="ChangeLibraryView" Content="100%"/>
+     </StackPanel>
+    </Grid>
+   </Grid>
+   <Grid Grid.Column="2" Background="{StaticResource Panel}">
+    <ScrollViewer HorizontalScrollMode="Disabled">
+     <StackPanel Padding="15,15,15,18" Spacing="10">
+      <TextBlock Text="素材信息" Style="{StaticResource SectionHeading}"/>
+      <Grid Height="138" Background="#151719"><TextBlock x:Name="LibraryThumbHint" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Dim}"/><Image x:Name="LibraryThumb" Stretch="Uniform"/></Grid>
+      <TextBlock x:Name="LibraryName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"/>
+      <TextBlock x:Name="LibraryFileInfo" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+      <Border Height="1" Background="{StaticResource Edge}" Margin="0,4"/>
+      <TextBlock x:Name="LibraryMarkTitle" Text="标记" FontWeight="SemiBold"/>
+      <StackPanel x:Name="LibraryRatings" Orientation="Horizontal" Spacing="2"/>
+      <StackPanel x:Name="LibraryFlags" Orientation="Horizontal" Spacing="3"/>
+      <StackPanel x:Name="LibraryColors" Orientation="Horizontal" Spacing="5"/>
+      <CheckBox x:Name="AdvancePick" Content="标记后自动前进" FontSize="13" MinHeight="28" ToolTipService.ToolTip="单张和右侧候选在标记后切到下一张。多选保持原选区。"/>
+      <Button Style="{StaticResource Tool}" HorizontalAlignment="Left" Padding="0,3" Content="选片快捷键" Foreground="{StaticResource Muted}">
+       <Button.Flyout><Flyout>
+        <StackPanel Spacing="8">
+         <TextBlock Text="选片快捷键" Style="{StaticResource SectionHeading}"/>
+         <TextBlock x:Name="FlagHints" TextWrapping="Wrap" MaxWidth="420" Text="P 选中　X 拒绝　U 取消旗标"/>
+         <TextBlock x:Name="StarHints" TextWrapping="Wrap" MaxWidth="420" Text="1–5 星级　0 清除星级"/>
+         <TextBlock x:Name="ColorHints" TextWrapping="Wrap" MaxWidth="420" Text="6–9 红、黄、绿、蓝　V 紫　B 清色"/>
+         <TextBlock x:Name="ModeHints" TextWrapping="Wrap" MaxWidth="420" Text="G 网格　E 大图　C 对比　Z 100%"/>
+         <TextBlock x:Name="ViewHints" TextWrapping="Wrap" MaxWidth="420" Text="← → 切图　F11 全屏　Ctrl+F 搜索"/>
+         <TextBlock Text="对比时只标记右侧候选" Foreground="{StaticResource Accent}"/>
+        </StackPanel>
+       </Flyout></Button.Flyout>
+      </Button>
+      <Border Height="1" Background="{StaticResource Edge}" Margin="0,6"/>
+      <TextBlock Text="拍摄信息" Style="{StaticResource SectionHeading}"/>
+      <TextBlock x:Name="LibraryExif" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="23" IsTextSelectionEnabled="True"/>
+      <Border Height="1" Background="{StaticResource Edge}" Margin="0,6"/>
+      <TextBlock Text="工作台引用" Style="{StaticResource SectionHeading}"/>
+      <TextBlock x:Name="LibraryLinks" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="21"/>
+      <Button x:Name="LibraryLookButton" Click="LibraryPresetClick" Content="同步调色到所选照片…" HorizontalAlignment="Stretch"/>
+      <Button x:Name="LibraryRemove" Click="RemoveLibrary" Content="从素材库移除…" HorizontalAlignment="Stretch"/>
+     </StackPanel>
+    </ScrollViewer>
+   </Grid>
+   <Grid Grid.Row="1" Grid.ColumnSpan="3" Background="{StaticResource Top}" Padding="14,10" ColumnSpacing="12">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock x:Name="LibraryNotice" Style="{StaticResource Dim}" TextWrapping="Wrap" MaxLines="2"/>
+    <StackPanel x:Name="LibrarySend" Grid.Column="1" Orientation="Horizontal" Spacing="7">
+     <Button Content="照片处理" Style="{StaticResource Gold}" Tag="photo" Click="SendLibrary"/>
+     <Button Content="单张堆栈" Tag="single" Click="SendLibrary"/>
+     <Button Content="批量堆栈" Tag="batch" Click="SendLibrary"/>
+     <Button x:Name="LibraryProxy" Content="生成代理" Tag="proxy" Click="SendLibrary" ToolTipService.ToolTip="在后台生成所选连续序列的代理，不切换工作台"/>
+     <Button Content="延时摄影" Tag="time" Click="SendLibrary"/>
+     <Button Content="加入剪辑" Tag="edit" Click="SendLibrary"/>
+    </StackPanel>
+   </Grid>
+  </Grid>
+  <Grid x:Name="PhotoWorkspace" Grid.Row="1" ColumnSpacing="1" Background="{StaticResource CanvasBase}">
+   <Grid.ColumnDefinitions>
+    <ColumnDefinition x:Name="LeftColumn" Width="238"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="RightColumn" Width="294"/>
+   </Grid.ColumnDefinitions>
+   <Grid Background="{StaticResource Panel}">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+    <Grid Height="46" Background="{StaticResource PanelHeading}" Padding="16,0,10,0">
+     <TextBlock Text="导航器" Style="{StaticResource SectionHeading}" VerticalAlignment="Center"/>
+     <Button HorizontalAlignment="Right" Style="{StaticResource Tool}" Click="ChooseSource" ToolTipService.ToolTip="打开 NEF 或 TIFF (Ctrl+O)" AutomationProperties.Name="打开照片">
+      <FontIcon Glyph="&#xE8E5;" FontSize="17"/>
+     </Button>
+    </Grid>
+    <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+     <StackPanel Padding="14,14,14,18" Spacing="11">
+      <Grid x:Name="PhotoNav" Background="{StaticResource RailBase}" Height="136" CornerRadius="3" ToolTipService.ToolTip="点击或拖动定位放大区域 · 原片精算请按 Ctrl+1">
+       <FontIcon x:Name="EmptyNavigator" Glyph="&#xEB9F;" FontSize="26" Foreground="#67707A"/>
+       <Image x:Name="Navigator" Stretch="Uniform"/>
+       <Canvas IsHitTestVisible="False"><Border x:Name="NavRect" BorderBrush="{StaticResource Accent}" BorderThickness="1" Visibility="Collapsed"/></Canvas>
+      </Grid>
+      <TextBlock x:Name="NameLabel" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="未选择照片"/>
+      <TextBlock x:Name="SourceText" Style="{StaticResource Dim}" Text="NEF  /  TIFF"/>
+      <Button Style="{StaticResource Gold}" Click="ChooseSource" Content="打开照片" HorizontalAlignment="Stretch"/>
+      <Border Margin="0,6,0,3" Height="1" Background="{StaticResource Edge}"/>
+      <Grid>
+       <TextBlock Text="参考图" VerticalAlignment="Center" FontWeight="SemiBold"/>
+       <Button x:Name="RemoveRef" Click="ClearReference" Style="{StaticResource Tool}" HorizontalAlignment="Right" Visibility="Collapsed" AutomationProperties.Name="移除参考图">
+        <FontIcon Glyph="&#xE711;" FontSize="12"/>
+       </Button>
+      </Grid>
+      <Image x:Name="ReferenceThumb" MaxHeight="100" Visibility="Collapsed" Stretch="Uniform"/>
+      <TextBlock x:Name="ReferenceText" Text="可载入 Lightroom 导出的 TIFF" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="12"/>
+      <Button x:Name="PickReference" Content="载入参考 TIFF" Click="ChooseReference" ToolTipService.ToolTip="打开参考 TIFF (Ctrl+Shift+O)" HorizontalAlignment="Stretch" IsEnabled="False" FontSize="13"/>
+      <Border Margin="0,8,0,2" Height="1" Background="{StaticResource Edge}"/>
+      <Button x:Name="Proof60Button" Content="分析色差" HorizontalAlignment="Stretch" FontSize="13" Visibility="Collapsed" Click="AnalyzeReference60" ToolTipService.ToolTip="核验原片与参考 TIFF，比较当前调色、对齐参考和色差热图"/>
+      <TextBlock Text="处理信息" Style="{StaticResource SectionHeading}"/>
+      <Grid RowSpacing="8">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+       <TextBlock Text="原片预览" Style="{StaticResource Dim}"/><TextBlock x:Name="PreviewMs" Grid.Column="1" Text="—" FontSize="13"/>
+       <TextBlock Grid.Row="1" Text="首次显影" Style="{StaticResource Dim}"/><TextBlock x:Name="FirstMs" Grid.Row="1" Grid.Column="1" Text="—" FontSize="13"/>
+       <TextBlock Grid.Row="2" Text="本次更新" Style="{StaticResource Dim}"/><TextBlock x:Name="RenderMs" Grid.Row="2" Grid.Column="1" Text="—" FontSize="13"/>
+       <TextBlock Grid.Row="3" Text="显影内存峰值" Style="{StaticResource Dim}"/><TextBlock x:Name="Peak" Grid.Row="3" Grid.Column="1" Text="—" FontSize="13"/>
+       <TextBlock Grid.Row="4" Text="界面内存" Style="{StaticResource Dim}"/><TextBlock x:Name="Memory" Grid.Row="4" Grid.Column="1" Text="—" FontSize="13"/>
+       <TextBlock Grid.Row="5" Text="界面 CPU" Style="{StaticResource Dim}"/><TextBlock x:Name="CPU" Grid.Row="5" Grid.Column="1" Text="—" FontSize="13"/>
+      </Grid>
+     </StackPanel>
+    </ScrollViewer>
+   </Grid>
+   <Grid Grid.Column="1">
+    <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="*"/><RowDefinition Height="41"/></Grid.RowDefinitions>
+    <Grid Background="{StaticResource InsetPanel}">
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+      <Button x:Name="ShowSource" Style="{StaticResource Tool}" Content="原片" Click="ChangeLayer" IsEnabled="False"/>
+      <Button x:Name="ShowRender" Style="{StaticResource Tool}" Content="显影" Click="ChangeLayer" IsEnabled="False"/>
+      <Button x:Name="ShowReference" Style="{StaticResource Tool}" Content="参考" Click="ChangeLayer" IsEnabled="False"/>
+      <Border Width="1" Height="16" Background="{StaticResource Edge}" Margin="4,0"/>
+      <Button x:Name="ShowSplit" Style="{StaticResource Tool}" Click="ChangeLayer" IsEnabled="False">
+       <StackPanel Orientation="Horizontal" Spacing="6">
+        <FontIcon Glyph="&#xE89F;" FontSize="14"/><TextBlock Text="分屏对照"/>
+       </StackPanel>
+      </Button>
+     </StackPanel>
+    </Grid>
+    <Grid x:Name="View" Grid.Row="1" Background="{StaticResource CanvasBase}" SizeChanged="ViewSized">
+     <Canvas x:Name="Stage" Background="Transparent" PointerWheelChanged="Wheel" PointerPressed="BeginDrag" PointerMoved="MoveDrag" PointerReleased="EndDrag" PointerCanceled="LostDrag" PointerCaptureLost="LostDrag" PointerExited="PhotoPointerExit" DoubleTapped="DoubleZoom">
+      <Image x:Name="ImageA" Stretch="Fill" IsHitTestVisible="False"/>
+      <Image x:Name="ImageB" Stretch="Fill" IsHitTestVisible="False"/>
+      <SwapChainPanel x:Name="GpuPanel" IsHitTestVisible="False" Opacity="0"/>
+      <Image x:Name="ClipLayer" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed"/>
+      <Canvas x:Name="PhotoGuides" IsHitTestVisible="False">
+       <Image x:Name="PhotoDragTint" Stretch="Fill"/>
+       <Canvas x:Name="PhotoPins"/>
+       <Polyline x:Name="PhotoInk" Opacity=".58" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+       <Ellipse x:Name="PhotoTipRing" Stroke="#FAFAFA" StrokeThickness="1.5" Visibility="Collapsed"/>
+       <Ellipse x:Name="PhotoTipCore" Stroke="{StaticResource Accent}" StrokeThickness="1" Visibility="Collapsed"/>
+      </Canvas>
+      <Rectangle x:Name="Seam" Width="2" Fill="{StaticResource SelectionText}" IsHitTestVisible="False" Visibility="Collapsed"/>
+      <Border x:Name="Grip" Background="#25282B" BorderBrush="{StaticResource SelectionText}" BorderThickness="1" Height="30" Width="30" CornerRadius="15" Visibility="Collapsed" IsHitTestVisible="False">
+       <Path Stroke="#FFCB85" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M5,1 L1,5 L5,9 M11,1 L15,5 L11,9"/>
+      </Border>
+     </Canvas>
+     <Canvas x:Name="PhotoSurface" PointerWheelChanged="Wheel"/>
+     <StackPanel x:Name="Welcome" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="13">
+      <Viewbox Width="62" Height="62" Margin="0,0,0,6">
+       <Canvas Width="32" Height="32">
+        <Path Stroke="{StaticResource Accent}" StrokeThickness="1.7" Data="M28,11 A14,14 0 1 0 29,22"/>
+        <Path Fill="{StaticResource Accent}" Data="M1,22 L10,11 15,17 20,10 31,25 25,25 20,17 14,25 8,25 12,20 10,17 6,22 Z M26,1 L27,5 31,6 27,7 26,11 25,7 21,6 25,5 Z"/>
+       </Canvas>
+      </Viewbox>
+      <TextBlock HorizontalAlignment="Center" Text="打开一张照片" FontWeight="SemiBold" FontSize="22"/>
+      <TextBlock HorizontalAlignment="Center" Text="拖入 NEF 或 TIFF，或按 Ctrl + O" Foreground="{StaticResource Muted}"/>
+      <Button Content="选择照片" Click="ChooseSource" HorizontalAlignment="Center" Margin="0,7" Padding="28,7"/>
+     </StackPanel>
+     <Grid x:Name="SplitTitles" Visibility="Collapsed" VerticalAlignment="Top" Margin="12" IsHitTestVisible="False">
+      <Border Background="#CC111315" CornerRadius="4" Padding="10,5" HorizontalAlignment="Left"><TextBlock x:Name="LeftTag" FontSize="12"/></Border>
+      <Border Background="#CC111315" CornerRadius="4" Padding="10,5" HorizontalAlignment="Right"><TextBlock Text="显影结果" FontSize="12"/></Border>
+     </Grid>
+     <Border x:Name="Notice" Background="#EA332C24" Visibility="Collapsed" CornerRadius="5" Margin="14" Padding="12,9" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+      <TextBlock x:Name="NoticeText" TextWrapping="Wrap" FontSize="13" Foreground="#FFD398" MaxLines="4"/>
+     </Border>
+    </Grid>
+    <Grid Grid.Row="2" Background="{StaticResource InsetPanel}" Padding="8,0" ColumnSpacing="8">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+      <Button x:Name="Fit" Content="适合窗口" Style="{StaticResource Tool}" Click="FitClick"/>
+      <Button x:Name="One" Content="100%" Style="{StaticResource Tool}" Click="OneClick" ToolTipService.ToolTip="按原尺寸查看。分屏以右侧显影为准 (Ctrl+1)"/>
+      <Button x:Name="ClipToggle" Style="{StaticResource Tool}" Click="ClipClick" ToolTipService.ToolTip="显示值端点警告 (J) · 红色表示任一通道为 255，蓝色表示三通道均不高于 1。分屏检查右图。" AutomationProperties.Name="高光与暗部警告">
+       <FontIcon Glyph="&#xE7BA;" FontSize="15"/>
+      </Button>
+      <TextBlock x:Name="ZoomLabel" Style="{StaticResource Dim}" Text="—" Margin="6,0"/>
+     </StackPanel>
+     <TextBlock x:Name="ImageLabel" Grid.Column="1" Style="{StaticResource Dim}" HorizontalAlignment="Right" Text="滚轮缩放 · 拖动平移" Margin="0,0,6,0"/>
+    </Grid>
+   </Grid>
+   <Grid Grid.Column="2" Background="{StaticResource Panel}">
+    <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid Background="{StaticResource PanelHeading}" Padding="17,0,10,0">
+     <TextBlock Text="直方图" Style="{StaticResource SectionHeading}" VerticalAlignment="Center"/>
+     <TextBlock x:Name="HistogramInfo" Text="R   G   B" Style="{StaticResource Dim}" FontSize="12" HorizontalAlignment="Right" Margin="0,0,6,0"/>
+    </Grid>
+    <Grid Grid.Row="1">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Grid Padding="10,6,10,4" ColumnSpacing="3" Background="{StaticResource InsetPanel}">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button x:Name="BasicJump" Grid.Column="0" Content="基本" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Padding="4,5" Click="PhotoSection"/>
+      <Button x:Name="LayerJump" Grid.Column="1" Content="图层" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Padding="4,5" Click="PhotoSection"/>
+      <Button x:Name="LocalJump" Grid.Column="2" Content="蒙版" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Padding="4,5" Click="PhotoSection"/>
+      <Button x:Name="ColorJump" Grid.Column="3" Content="调色" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Padding="4,5" Click="PhotoSection"/>
+     </Grid>
+    <ScrollViewer x:Name="PhotoSettingsScroll" Grid.Row="1" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+     <StackPanel x:Name="PhotoSettingsBody">
+      <Viewbox Stretch="Fill" Height="110" Margin="16,14">
+       <Canvas Width="256" Height="94" Background="#171A1E">
+        <Path Stroke="#30343B" Data="M64,0 V94 M128,0 V94 M192,0 V94 M0,32 H256 M0,64 H256"/>
+        <Polygon x:Name="HistR" Fill="#9FE87768"/><Polygon x:Name="HistG" Fill="#A079D59B"/><Polygon x:Name="HistB" Fill="#9F6AA4FF"/>
+       </Canvas>
+      </Viewbox>
+      <Grid ColumnSpacing="6" Margin="14,10">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <Button x:Name="PhotoFraming" Style="{StaticResource Tool}" Padding="5,6" Click="OpenFraming" HorizontalAlignment="Stretch"
+               ToolTipService.ToolTip="裁剪、旋转、水平拉直与镜头校正 · 应用到当前照片">
+        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7A8;" FontSize="14"/><TextBlock Text="裁剪与镜头" FontSize="13"/></StackPanel>
+       </Button>
+       <Button Grid.Column="1" x:Name="PhotoCoordinates" Content="原图定位" Click="ToggleCoordinates" Visibility="Collapsed"
+               FontSize="12" Padding="8,5" ToolTipService.ToolTip="在原图上编辑蒙版和控制点，切回成片查看最终取景。不会更改导出。"/>
+      </Grid>
+      <Grid Height="42" Padding="16,0,8,0" Background="{StaticResource PanelHeading}">
+       <TextBlock Text="基本调整" Style="{StaticResource SectionHeading}" VerticalAlignment="Center"/>
+       <Button x:Name="ResetButton" Content="重置" Style="{StaticResource Tool}" Click="ResetClick" HorizontalAlignment="Right"
+               ToolTipService.ToolTip="重置基本调整、高级调色和取景校正"/>
+      </Grid>
+      <ContentControl x:Name="SettingsPanel" IsEnabled="False" HorizontalContentAlignment="Stretch">
+      <StackPanel Spacing="8" Padding="18,16">
+       <Button x:Name="PhotoColorButton" Content="相机色彩  ·  自动匹配" Click="RawSettingsClick" HorizontalAlignment="Stretch" FontSize="13"/>
+       <Grid>
+        <TextBlock Text="白平衡" VerticalAlignment="Center"/>
+        <TextBlock x:Name="RawWbReadout" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        <ComboBox x:Name="White" SelectedIndex="0" HorizontalAlignment="Right" Width="148" FontSize="13" SelectionChanged="BalanceChanged">
+         <ComboBoxItem Content="原片白平衡"/><ComboBoxItem Content="手动色温"/>
+        </ComboBox>
+       </Grid>
+       <Grid Margin="0,6,0,0">
+        <TextBlock Text="色温"/><TextBlock x:Name="TempValue" Text="原片" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/>
+       </Grid>
+       <Slider x:Name="Temperature" Minimum="2000" Maximum="12000" StepFrequency="50" Value="5200" ValueChanged="Tune" AutomationProperties.Name="色温">
+        <Slider.Foreground><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#6FA4F6"/><GradientStop Color="#FFD183" Offset="1"/></LinearGradientBrush></Slider.Foreground>
+       </Slider>
+       <Border Background="{StaticResource Edge}" Height="1" Margin="0,2,0,9"/>
+       <Grid>
+        <TextBlock Text="曝光"/><TextBlock x:Name="EvValue" Text="0.00 EV" HorizontalAlignment="Right"/>
+       </Grid>
+       <Slider x:Name="Exposure" Minimum="-5" Maximum="5" StepFrequency="0.05" Value="0" ValueChanged="Tune" AutomationProperties.Name="曝光"/>
+       <Grid>
+        <TextBlock Text="对比度"/><TextBlock x:Name="ContrastValue" Text="0" HorizontalAlignment="Right"/>
+       </Grid>
+       <Slider x:Name="Contrast" Minimum="-100" Maximum="100" StepFrequency="1" Value="0" ValueChanged="Tune" AutomationProperties.Name="对比度"/>
+       <Border Background="{StaticResource Edge}" Height="1" Margin="0,6,0,9"/>
+       <TextBlock Text="显影尺寸" Style="{StaticResource SectionHeading}"/>
+       <ComboBox x:Name="Resolution" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="ResolutionChanged" FontSize="13">
+        <ComboBoxItem Content="预览　·　长边 2560 px"/><ComboBoxItem Content="原始分辨率"/>
+       </ComboBox>
+       <TextBlock Style="{StaticResource Dim}" Text="精算与导出共用 16 位 sRGB" Margin="0,4"/>
+      </StackPanel>
+      </ContentControl>
+      <Expander x:Name="PhotoGradePanel" Header="高级调色与蒙版" Expanding="PhotoExpanded" Collapsed="PhotoCollapsed" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch" IsEnabled="False">
+       <StackPanel Spacing="8" Padding="0,4,0,10">
+        <Grid ColumnSpacing="4">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <Button x:Name="PhotoAll" Content="全局" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Click="PhotoScopeClick"/>
+         <Button x:Name="PhotoSky" Content="天空" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Grid.Column="1" Click="PhotoScopeClick"/>
+         <Button x:Name="PhotoGround" Content="地景" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Grid.Column="2" Click="PhotoScopeClick"/>
+        </Grid>
+        <TextBlock x:Name="PhotoSkyNote" Style="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap"/>
+        <Grid ColumnSpacing="6">
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+         </Grid.ColumnDefinitions>
+         <ComboBox x:Name="PhotoGradeList" HorizontalAlignment="Stretch" FontSize="13"
+                   SelectionChanged="PhotoGradeSelection" AutomationProperties.Name="高级调色范围"/>
+         <Button x:Name="PhotoAddMask" Grid.Column="1" Padding="7,4"
+                 ToolTipService.ToolTip="添加局部蒙版" AutomationProperties.Name="添加局部蒙版">
+          <FontIcon Glyph="&#xE710;" FontSize="12"/>
+          <Button.Flyout>
+           <MenuFlyout>
+            <MenuFlyoutItem Text="画笔蒙版" Click="AddPhotoBrush"/>
+            <MenuFlyoutItem Text="亮度范围" Tag="4" Click="NewPhotoRange"/>
+            <MenuFlyoutItem Text="颜色范围" Tag="5" Click="NewPhotoRange"/>
+            <MenuFlyoutItem Text="线性蒙版" Click="AddPhotoLinear"/>
+            <MenuFlyoutItem Text="径向蒙版" Click="AddPhotoRadial"/>
+           </MenuFlyout>
+          </Button.Flyout>
+         </Button>
+         <Button x:Name="PhotoRemoveMask" Grid.Column="2" Padding="7,4" Click="RemovePhotoMask"
+                 ToolTipService.ToolTip="删除当前蒙版" AutomationProperties.Name="删除当前蒙版">
+          <FontIcon Glyph="&#xE74D;" FontSize="12"/>
+         </Button>
+        </Grid>
+        <Grid ColumnSpacing="4">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <ToggleButton x:Name="PhotoDots" Content="定位点" Padding="6,4" FontSize="12" IsChecked="True" Click="CanvasToolClick" ToolTipService.ToolTip="显示所有蒙版的控制点，点击切换 (H)"/>
+         <ToggleButton x:Name="PhotoWarp" Grid.Column="1" Content="整体变换" Padding="6,4" FontSize="12" Click="CanvasToolClick" ToolTipService.ToolTip="变换当前蒙版的全部组件 · 拖中心移动，方点缩放，圆点旋转"/>
+         <ComboBox x:Name="PhotoLook" Grid.Column="2" HorizontalAlignment="Stretch" MinWidth="0" FontSize="12" Padding="6,3" SelectedIndex="0" SelectionChanged="MaskLookChanged" AutomationProperties.Name="蒙版检查模式">
+          <x:String>图层色</x:String><x:String>红色叠加</x:String><x:String>黑白选区</x:String><x:String>局部彩色</x:String>
+         </ComboBox>
+        </Grid>
+        <TextBlock x:Name="PhotoWarpNote" Visibility="Collapsed" Style="{StaticResource Dim}" TextWrapping="Wrap" Text="全部组件 · 拖中心移动，方点缩放，圆点旋转。Shift 限制方向或吸附 15°，Esc 退出。"/>
+        <ContentControl x:Name="PhotoShelfHost" HorizontalContentAlignment="Stretch"/>
+        <Grid ColumnSpacing="3">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <CheckBox x:Name="PhotoGradeOverlay" Content="显示选区" FontSize="13" MinWidth="0" Checked="PhotoGradeOverlayChanged" Unchecked="PhotoGradeOverlayChanged" ToolTipService.ToolTip="显示完整蒙版叠加 (O)"/>
+         <Button x:Name="PhotoUndo" Grid.Column="1" Style="{StaticResource Tool}" Content="撤销" Click="PhotoUndoClick" ToolTipService.ToolTip="撤销当前工作台编辑 (Ctrl+Z)"/>
+         <Button x:Name="PhotoRedo" Grid.Column="2" Style="{StaticResource Tool}" Content="重做" Click="PhotoRedoClick" ToolTipService.ToolTip="重做当前工作台编辑 (Ctrl+Y)"/>
+        </Grid>
+        <Grid ColumnSpacing="6">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <TextBlock Text="历史" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
+         <ContentControl x:Name="PhotoHistoryHost" Grid.Column="1" HorizontalContentAlignment="Stretch"/>
+        </Grid>
+        <StackPanel x:Name="PhotoBaseTools">
+         <Grid><TextBlock Text="图层曝光"/><TextBlock x:Name="PhotoLayerEvText" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></Grid>
+         <Slider x:Name="PhotoLayerEv" Minimum="-3" Maximum="3" StepFrequency=".05" ValueChanged="PhotoEvChanged" AutomationProperties.Name="图层曝光"/>
+        </StackPanel>
+        <StackPanel x:Name="PhotoBoundaryTools" Spacing="5" Visibility="Collapsed">
+         <CheckBox x:Name="PhotoRefineEdge" Content="细化天地边缘" Click="RefinePhotoClick" ToolTipService.ToolTip="用原图明暗与颜色细化山脊、枝条和建筑轮廓。手动修正时优先使用手修边界。"/>
+         <Grid ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button x:Name="PaintPhotoSky" Grid.Column="0" Content="补天空" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Padding="4,4" Click="PhotoBoundaryClick"/>
+          <Button x:Name="PaintPhotoLand" Grid.Column="1" Content="补地景" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Padding="4,4" Click="PhotoBoundaryClick"/>
+          <Button x:Name="TracePhotoEdge" Grid.Column="2" Content="描边界" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Padding="4,4" Click="PhotoBoundaryClick"/>
+         </Grid>
+         <Button x:Name="RestorePhotoSky" HorizontalAlignment="Stretch" Content="恢复自动分割" Style="{StaticResource Tool}" Click="RestorePhotoBoundary"/>
+        </StackPanel>
+        <StackPanel x:Name="PhotoLocalTools" Spacing="6" Visibility="Collapsed">
+         <Grid ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button x:Name="PhotoInvert" Content="反选" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Padding="4,4" Click="InvertPhotoClick" ToolTipService.ToolTip="先组合全部组件，再在所属图层中反选"/>
+          <Button x:Name="PhotoDuplicate" Grid.Column="1" Content="复制" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Padding="4,4" Click="DuplicatePhotoClick" ToolTipService.ToolTip="复制当前蒙版和调色，整组变换时复制全组"/>
+          <Button Grid.Column="2" Content="重命名" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Padding="4,4" Click="RenamePhotoClick"/>
+         </Grid>
+         <Grid ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button x:Name="PhotoOp1" Grid.Column="0" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Content="添加 ▾" Padding="4,4">
+           <Button.Flyout><MenuFlyout>
+            <MenuFlyoutItem Text="线性渐变" Tag="11" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="径向渐变" Tag="12" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="画笔" Tag="13" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="亮度范围" Tag="14" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="颜色范围" Tag="15" Click="PhotoComposeClick"/>
+           </MenuFlyout></Button.Flyout>
+          </Button>
+          <Button x:Name="PhotoOp2" Grid.Column="1" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Content="相减 ▾" Padding="4,4">
+           <Button.Flyout><MenuFlyout>
+            <MenuFlyoutItem Text="线性渐变" Tag="21" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="径向渐变" Tag="22" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="画笔" Tag="23" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="亮度范围" Tag="24" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="颜色范围" Tag="25" Click="PhotoComposeClick"/>
+           </MenuFlyout></Button.Flyout>
+          </Button>
+          <Button x:Name="PhotoOp3" Grid.Column="2" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Content="相交 ▾" Padding="4,4">
+           <Button.Flyout><MenuFlyout>
+            <MenuFlyoutItem Text="线性渐变" Tag="31" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="径向渐变" Tag="32" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="画笔" Tag="33" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="亮度范围" Tag="34" Click="PhotoComposeClick"/>
+            <MenuFlyoutItem Text="颜色范围" Tag="35" Click="PhotoComposeClick"/>
+           </MenuFlyout></Button.Flyout>
+          </Button>
+         </Grid>
+         <Grid ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <ComboBox x:Name="PhotoParts" HorizontalAlignment="Stretch" FontSize="12" SelectionChanged="PhotoPartSelection" AutomationProperties.Name="蒙版组成与操作顺序"/>
+          <Button x:Name="RemovePhotoPart" Grid.Column="1" Style="{StaticResource Tool}" Content="移除" Click="RemovePhotoPartClick"/>
+         </Grid>
+         <StackPanel x:Name="PhotoRangePanel" Visibility="Collapsed">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+           <Button x:Name="PhotoSample" Content="画布取样" Click="PickPhotoClick" Style="{StaticResource Tool}"/>
+           <Border x:Name="PhotoSwatch" Width="18" Height="18" CornerRadius="3" BorderThickness="1" BorderBrush="Gray"/>
+           <TextBlock x:Name="PhotoSampleText" Style="{StaticResource Dim}"/>
+          </StackPanel>
+         <Grid x:Name="PhotoRangeLowRow" ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+          <TextBlock Text="下限" Style="{StaticResource Dim}"/>
+          <Slider x:Name="PhotoRangeLow" Grid.Column="1" Minimum="0" Maximum="100" StepFrequency=".1" AutomationProperties.Name="选区下限" ValueChanged="PhotoRangeChanged"/>
+          <TextBlock x:Name="PhotoRangeLowText" Grid.Column="2" Style="{StaticResource Dim}" HorizontalAlignment="Right"/>
+         </Grid>
+         <Grid x:Name="PhotoRangeHighRow" ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+          <TextBlock Text="上限" Style="{StaticResource Dim}"/>
+          <Slider x:Name="PhotoRangeHigh" Grid.Column="1" Minimum="0" Maximum="100" StepFrequency=".1" AutomationProperties.Name="选区上限" ValueChanged="PhotoRangeChanged"/>
+          <TextBlock x:Name="PhotoRangeHighText" Grid.Column="2" Style="{StaticResource Dim}" HorizontalAlignment="Right"/>
+         </Grid>
+         <Grid x:Name="PhotoToleranceRow" ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+          <TextBlock Text="容差" Style="{StaticResource Dim}"/>
+          <Slider x:Name="PhotoTolerance" Grid.Column="1" Minimum="0" Maximum="100" StepFrequency=".1" AutomationProperties.Name="选区容差" ValueChanged="PhotoRangeChanged"/>
+          <TextBlock x:Name="PhotoToleranceText" Grid.Column="2" Style="{StaticResource Dim}" HorizontalAlignment="Right"/>
+         </Grid>
+         <Grid x:Name="PhotoRangeSoftRow" ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+          <TextBlock Text="过渡" Style="{StaticResource Dim}"/>
+          <Slider x:Name="PhotoRangeSoft" Grid.Column="1" Minimum="0" Maximum="100" StepFrequency=".1" AutomationProperties.Name="选区过渡" ValueChanged="PhotoRangeChanged"/>
+          <TextBlock x:Name="PhotoRangeSoftText" Grid.Column="2" Style="{StaticResource Dim}" HorizontalAlignment="Right"/>
+         </Grid>
+         </StackPanel>
+         <Grid ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button x:Name="PhotoMove" Grid.Column="0" Content="调整" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Padding="4,4" Click="ChoosePhotoTool"/>
+          <Button x:Name="PhotoPaint" Grid.Column="1" Content="画笔" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Padding="4,4" Click="ChoosePhotoTool"/>
+          <Button x:Name="PhotoErase" Grid.Column="2" Content="擦除" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Padding="4,4" Click="ChoosePhotoTool"/>
+         </Grid>
+        </StackPanel>
+        <StackPanel x:Name="PhotoBrushTools" Visibility="Collapsed">
+         <StackPanel x:Name="PhotoEdgeTools">
+          <CheckBox x:Name="PhotoEdgePen" Content="自动识别边缘" Click="EdgePenClick" ToolTipService.ToolTip="以起笔位置取样。沿目标内侧涂抹，松笔后检查边缘。"/>
+          <Grid x:Name="PhotoEdgeSettings" ColumnSpacing="4" Visibility="Collapsed">
+           <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+           <TextBlock Text="容差" Style="{StaticResource Dim}"/>
+           <Slider x:Name="PhotoEdgeTolerance" Grid.Column="1" Minimum="1" Maximum="100" Value="12" StepFrequency="1" AutomationProperties.Name="自动画笔容差" ValueChanged="UpdatePhotoTip"/>
+           <TextBlock x:Name="PhotoEdgeValue" Style="{StaticResource Dim}" HorizontalAlignment="Right" Grid.Column="2"/>
+          </Grid>
+         </StackPanel>
+         <Grid ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition/><ColumnDefinition Width="46"/></Grid.ColumnDefinitions>
+          <TextBlock Text="大小" Style="{StaticResource Dim}"/>
+          <Slider x:Name="PhotoTip" Grid.Column="1" Minimum="1" Maximum="160" Value="32" StepFrequency="1" AutomationProperties.Name="画笔大小" ValueChanged="UpdatePhotoTip"/>
+          <TextBlock x:Name="PhotoTipText" Grid.Column="2" Style="{StaticResource Dim}" HorizontalAlignment="Right"/>
+         </Grid>
+         <Grid x:Name="PhotoSoftRow" ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition/><ColumnDefinition Width="46"/></Grid.ColumnDefinitions>
+          <TextBlock Text="羽化" Style="{StaticResource Dim}"/>
+          <Slider x:Name="PhotoSoft" Grid.Column="1" Minimum="1" Maximum="100" Value="50" StepFrequency="1" AutomationProperties.Name="画笔羽化" ValueChanged="UpdatePhotoTip"/>
+          <TextBlock x:Name="PhotoSoftText" Grid.Column="2" Style="{StaticResource Dim}" HorizontalAlignment="Right"/>
+         </Grid>
+         <Grid x:Name="PhotoFlowRow" ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition/><ColumnDefinition Width="46"/></Grid.ColumnDefinitions>
+          <TextBlock Text="浓度" Style="{StaticResource Dim}"/>
+          <Slider x:Name="PhotoFlow" Grid.Column="1" Minimum="1" Maximum="100" Value="100" StepFrequency="1" AutomationProperties.Name="画笔浓度" ValueChanged="UpdatePhotoTip"/>
+          <TextBlock x:Name="PhotoFlowText" Grid.Column="2" Style="{StaticResource Dim}" HorizontalAlignment="Right"/>
+         </Grid>
+        </StackPanel>
+        <TextBlock x:Name="PhotoMaskHint" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Accent}" Visibility="Collapsed"/>
+        <TextBlock x:Name="PhotoGradeStatus" Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed"/>
+        <ContentControl x:Name="PhotoGradeHost" HorizontalContentAlignment="Stretch"/>
+       </StackPanel>
+      </Expander>
+     </StackPanel>
+    </ScrollViewer>
+    </Grid>
+    <StackPanel Grid.Row="2" Spacing="10" Padding="16,11,16,15" Background="#1F2226">
+     <Grid ColumnSpacing="9">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Ellipse x:Name="Lamp" Width="7" Height="7" Fill="#858B95"/>
+      <TextBlock x:Name="State" Grid.Column="1" Style="{StaticResource Dim}" Text="等待打开照片"/>
+     </Grid>
+     <ProgressBar x:Name="Progress" Height="3" IsIndeterminate="False" Foreground="{StaticResource Accent}"/>
+     <Grid ColumnSpacing="6">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button x:Name="PhotoRecipeMenu" Content="配方" IsEnabled="False" Padding="9,5">
+       <Button.Flyout><MenuFlyout>
+        <MenuFlyoutItem Text="新建预设…" Click="NewLookClick"/>
+        <MenuFlyoutItem Text="预设库…" Click="LookShelfClick"/>
+        <MenuFlyoutSeparator/>
+        <MenuFlyoutItem Text="保存调色配方…" Click="SavePhotoRecipe"/>
+        <MenuFlyoutItem Text="载入调色配方…" Click="LoadPhotoRecipe"/>
+        <MenuFlyoutSeparator/>
+        <MenuFlyoutItem Text="复制调色配方" Click="CopyPhotoRecipe"/>
+        <MenuFlyoutItem x:Name="PhotoSelective" Text="选择性粘贴…" Click="PasteSelectedClick" IsEnabled="False"/>
+        <MenuFlyoutItem x:Name="PhotoPaste" Text="粘贴调色配方" Click="PastePhotoRecipe" IsEnabled="False"/>
+       </MenuFlyout></Button.Flyout>
+      </Button>
+      <Button x:Name="RenderButton" Grid.Column="1" Content="显影" Click="RenderClick" IsEnabled="False" HorizontalAlignment="Stretch"/>
+     </Grid>
+     <Button x:Name="PhotoExport" Style="{StaticResource Gold}" Content="导出照片…" Click="PhotoExportClick" IsEnabled="False" HorizontalAlignment="Stretch"/>
+    </StackPanel>
+   </Grid>
+  </Grid>
+  <Grid x:Name="PhotoFilm" Grid.Row="2" Background="#1C1F23" BorderBrush="{StaticResource StageBase}" BorderThickness="0,1,0,0">
+   <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <Grid Padding="16,0">
+    <StackPanel Orientation="Horizontal" Spacing="12">
+     <FontIcon Glyph="&#xE8B9;" FontSize="15" Foreground="{StaticResource Muted}"/>
+     <TextBlock Text="胶片栏" VerticalAlignment="Center" FontWeight="SemiBold"/>
+     <TextBlock x:Name="Count" Style="{StaticResource Dim}"/>
+    </StackPanel>
+    <TextBlock Text="rtengine 5.13   ·   Rust" HorizontalAlignment="Right" Style="{StaticResource Dim}" FontSize="12"/>
+   </Grid>
+   <Grid Grid.Row="1" ColumnSpacing="5" Padding="9,0,9,9">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Button x:Name="Previous" Click="Step" Style="{StaticResource Tool}" IsEnabled="False" AutomationProperties.Name="上一张"><FontIcon Glyph="&#xE76B;" FontSize="17"/></Button>
+    <StackPanel x:Name="Strip" Grid.Column="1" Spacing="6" Orientation="Horizontal" HorizontalAlignment="Center"/>
+    <Button x:Name="Next" Grid.Column="2" Click="Step" Style="{StaticResource Tool}" IsEnabled="False" AutomationProperties.Name="下一张"><FontIcon Glyph="&#xE76C;" FontSize="17"/></Button>
+   </Grid>
+  </Grid>
+  <Grid x:Name="StackWorkspace" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed" Background="{StaticResource CanvasBase}" ColumnSpacing="1">
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="StackLeft" Width="238"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="StackRight" Width="294"/></Grid.ColumnDefinitions>
+   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="118"/></Grid.RowDefinitions>
+   <Grid Background="{StaticResource Panel}">
+    <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid Background="{StaticResource PanelHeading}" Padding="15,0">
+     <TextBlock x:Name="StackListTitle" Text="亮场照片" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <Button Style="{StaticResource Tool}" HorizontalAlignment="Right" Click="PickStack" ToolTipService.ToolTip="选择 NEF 原片"><FontIcon Glyph="&#xE710;" FontSize="15"/></Button>
+    </Grid>
+    <StackPanel Grid.Row="1" Padding="14,13" Spacing="9">
+     <Button x:Name="CenterButton" Content="选择中心帧" HorizontalAlignment="Stretch" Click="PickStack"/>
+     <TextBlock x:Name="StackCount" Style="{StaticResource Dim}" Text="按连续编号取帧"/>
+    </StackPanel>
+    <ScrollViewer Grid.Row="2" x:Name="InputsScroll" VerticalScrollBarVisibility="Auto">
+     <StackPanel x:Name="StackFiles" Spacing="2" Padding="6,0,6,5"/>
+    </ScrollViewer>
+    <StackPanel Grid.Row="3" Padding="15,14" Spacing="6" Background="{StaticResource InsetPanel}">
+     <TextBlock x:Name="CenterLabel" FontWeight="SemiBold" Text="中心帧" Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="CenterInfo" Text="固定机位  ·  NEF" LineHeight="22" Style="{StaticResource Dim}"/>
+    </StackPanel>
+   </Grid>
+   <Grid Grid.Column="1">
+    <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="*"/><RowDefinition Height="41"/></Grid.RowDefinitions>
+    <Grid Background="{StaticResource InsetPanel}">
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="3">
+      <Button x:Name="StackOriginal" Content="中心单帧" Style="{StaticResource Tool}" Click="StackLayer"/>
+      <Button x:Name="StackOutput" Content="堆栈成片" Style="{StaticResource Tool}" Click="StackLayer"/>
+      <Button x:Name="StackCompare" Content="前后对比" Style="{StaticResource Tool}" Click="StackLayer"/>
+      <Border Width="1" Height="16" Background="{StaticResource Edge}" Margin="4,0"/>
+      <Button x:Name="StackMask" Content="天地蒙版" Style="{StaticResource Tool}" Click="StackLayer"/>
+     </StackPanel>
+    </Grid>
+    <Grid x:Name="StackView" Grid.Row="1" Background="{StaticResource CanvasBase}" SizeChanged="StackSized">
+     <Canvas x:Name="StackStage" Background="Transparent" PointerPressed="StackDown" PointerMoved="StackMove" PointerReleased="StackUp" PointerCanceled="StackUp" PointerCaptureLost="StackLost" PointerWheelChanged="StackWheel" DoubleTapped="StackDouble">
+      <Image x:Name="StackA" Stretch="Fill" IsHitTestVisible="False"/>
+      <Image x:Name="StackB" Stretch="Fill" IsHitTestVisible="False"/>
+      <Polygon x:Name="SkyTint" Fill="#20E6B667" IsHitTestVisible="False"/>
+      <Polyline x:Name="Ridge" Stroke="#FBC377" StrokeThickness="1.5" IsHitTestVisible="False"/>
+      <Rectangle x:Name="StackSeam" Width="2" Fill="{StaticResource SelectionText}" IsHitTestVisible="False" Visibility="Collapsed"/>
+      <Border x:Name="StackGrip" Background="#25282B" BorderBrush="{StaticResource SelectionText}" BorderThickness="1" Height="30" Width="30" CornerRadius="15" Visibility="Collapsed" IsHitTestVisible="False">
+       <Path Stroke="#FFCB85" StrokeThickness="1.5" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M5,1 L1,5 L5,9 M11,1 L15,5 L11,9"/>
+      </Border>
+     </Canvas>
+     <StackPanel x:Name="StackWelcome" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+      <FontIcon Glyph="&#xE81E;" Foreground="{StaticResource Accent}" FontSize="38"/>
+      <TextBlock Text="固定机位星空堆栈" HorizontalAlignment="Center" FontSize="21" FontWeight="SemiBold"/>
+      <TextBlock x:Name="StackWelcomeText" Text="拖入中心 NEF，自动选取同目录前后帧" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource Muted}"/>
+      <Button x:Name="StackChoose" Content="选择中心帧" Style="{StaticResource Gold}" HorizontalAlignment="Center" Click="PickStack"/>
+     </StackPanel>
+     <TextBlock x:Name="StackReadNote" Visibility="Collapsed" Foreground="{StaticResource Accent}" VerticalAlignment="Top" HorizontalAlignment="Center" IsHitTestVisible="False" Margin="8,12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+     <Grid x:Name="StackTags" Visibility="Collapsed" VerticalAlignment="Top" Margin="12" IsHitTestVisible="False">
+      <Border Background="#BF101316" CornerRadius="4" Padding="10,5" HorizontalAlignment="Left"><TextBlock x:Name="StackBeforeTag" Text="中心单帧" FontSize="12"/></Border>
+      <Border Background="#BF101316" CornerRadius="4" Padding="10,5" HorizontalAlignment="Right"><TextBlock x:Name="StackAfterTag" Text="堆栈成片" FontSize="12"/></Border>
+     </Grid>
+     <Border x:Name="StackTip" Background="#E6222529" CornerRadius="4" Margin="12" Padding="12,7" VerticalAlignment="Bottom" HorizontalAlignment="Center" Visibility="Collapsed">
+      <TextBlock x:Name="StackTipText" TextWrapping="Wrap" FontSize="13" Foreground="#FFD499"/>
+     </Border>
+    </Grid>
+    <Grid Grid.Row="2" Background="{StaticResource InsetPanel}" Padding="8,0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <StackPanel Orientation="Horizontal" Spacing="3">
+      <Button x:Name="StackFit" Content="适合窗口" Style="{StaticResource Tool}" Click="StackScaleClick"/>
+      <Button x:Name="StackOne" Content="100%" Style="{StaticResource Tool}" Click="StackScaleClick"/>
+      <Button x:Name="SkySpot" Content="天空" Click="InspectStack" Style="{StaticResource Tool}" ToolTipService.ToolTip="100% 检查天空中央的星点"/>
+      <Button x:Name="RidgeSpot" Content="分界" Click="InspectStack" Style="{StaticResource Tool}" ToolTipService.ToolTip="100% 检查天地分界 (R)"/>
+      <Button x:Name="LandSpot" Content="地景" Click="InspectStack" Style="{StaticResource Tool}" ToolTipService.ToolTip="100% 检查地景中央"/>
+      <TextBlock x:Name="StackZoomText" Style="{StaticResource Dim}" Margin="6,0"/>
+     </StackPanel>
+     <TextBlock x:Name="StackStats" Grid.Column="1" TextTrimming="CharacterEllipsis" Style="{StaticResource Dim}" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+    </Grid>
+   </Grid>
+   <Grid Grid.Column="2" Background="{StaticResource Panel}">
+    <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid Background="{StaticResource PanelHeading}" Padding="10,0" ColumnSpacing="4">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <Button x:Name="StackSingle" Content="单张成片" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Click="ChangeStackMode"/>
+     <Button x:Name="StackBatch" Content="延时批量" Grid.Column="1" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Click="ChangeStackMode"/>
+    </Grid>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+     <StackPanel x:Name="StackSettings" Padding="16,14" Spacing="10">
+      <TextBlock Text="张数预设　天空 / 地景" Style="{StaticResource Dim}" FontSize="12"/>
+      <Grid ColumnSpacing="5">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <Button x:Name="ShortStack" Grid.Column="0" Content="5 / 5" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Click="SetStackPreset" ToolTipService.ToolTip="天空 5 张，地景 5 张"/>
+       <Button x:Name="MixedStack" Grid.Column="1" Content="11 / 5" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Click="SetStackPreset" ToolTipService.ToolTip="天空 11 张，地景 5 张"/>
+       <Button x:Name="LongStack" Grid.Column="2" Content="11 / 11" HorizontalAlignment="Stretch" Style="{StaticResource Tool}" Click="SetStackPreset" ToolTipService.ToolTip="天空 11 张，地景 11 张"/>
+      </Grid>
+      <Grid><TextBlock Text="✧   天空堆栈" Foreground="{StaticResource Accent}" FontWeight="SemiBold"/><TextBlock x:Name="SkyTotal" HorizontalAlignment="Right" FontWeight="SemiBold"/></Grid>
+      <TextBlock x:Name="SkyDescription" Style="{StaticResource Dim}"/>
+      <Slider x:Name="SkyRadius" Minimum="0" Maximum="15" Value="5" StepFrequency="1" ValueChanged="StackChanged" AutomationProperties.Name="天空前后各取张数"/>
+      <Border Height="1" Background="{StaticResource Edge}"/>
+      <Grid><TextBlock Text="△   地景堆栈" Foreground="{StaticResource Signal}" FontWeight="SemiBold"/><TextBlock x:Name="GroundTotal" HorizontalAlignment="Right" FontWeight="SemiBold"/></Grid>
+      <TextBlock x:Name="GroundDescription" Style="{StaticResource Dim}"/>
+      <Slider x:Name="GroundRadius" Minimum="0" Maximum="15" Value="5" StepFrequency="1" ValueChanged="StackChanged" Foreground="{StaticResource Signal}" AutomationProperties.Name="地景前后各取张数"/>
+      <Border Height="1" Background="{StaticResource Edge}"/>
+      <Grid><TextBlock Text="天地分界" Style="{StaticResource SectionHeading}"/><TextBlock x:Name="MaskType" Text="自动估计" HorizontalAlignment="Right" Style="{StaticResource Dim}"/></Grid>
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <ToggleButton x:Name="StackPen" Content="手绘修正" HorizontalAlignment="Stretch" Click="EditMask"/>
+       <Button x:Name="ResetLine" Grid.Column="1" Content="恢复自动" HorizontalAlignment="Stretch" Click="ResetMask"/>
+      </Grid>
+      <Grid><TextBlock Text="边缘羽化" Style="{StaticResource Dim}"/><TextBlock x:Name="FeatherLabel" HorizontalAlignment="Right" Style="{StaticResource Dim}"/></Grid>
+      <Slider x:Name="Feather" Minimum="0" Maximum="200" Value="45" StepFrequency="1" ValueChanged="StackChanged" AutomationProperties.Name="羽化距离"/>
+      <TextBlock Text="沿山脊横向拖动修正分界。羽化可减轻接缝，贴近山脊有星点时可调小。" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" LineHeight="19"/>
+      <Border Height="1" Background="{StaticResource Edge}"/>
+      <Grid>
+       <TextBlock Text="流星保护" Style="{StaticResource SectionHeading}" VerticalAlignment="Center"/>
+       <Button x:Name="FindTrails" Content="扫描亮线" Click="ScanTrails" HorizontalAlignment="Right"/>
+      </Grid>
+      <Button x:Name="TrailImport" Content="从巡检合入保护…" Click="ImportProtection" HorizontalAlignment="Stretch" ToolTipService.ToolTip="匹配本次选片，保留已勾选的轨迹"/>
+      <TextBlock x:Name="TrailSummary" Style="{StaticResource Dim}" TextWrapping="Wrap" Text="扫描后勾选要保留的轨迹。"/>
+      <StackPanel x:Name="TrailReview" Visibility="Collapsed" Spacing="5">
+       <Grid ColumnSpacing="4">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Button Content="‹" Click="PreviousTrail" AutomationProperties.Name="上一条候选"/>
+        <TextBlock Grid.Column="1" x:Name="TrailName" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12"/>
+        <Button Grid.Column="2" Content="›" Click="NextTrail" AutomationProperties.Name="下一条候选"/>
+       </Grid>
+       <Image x:Name="TrailImage" Height="118" Stretch="Uniform"/>
+       <CheckBox x:Name="UseTrail" Content="保护此轨迹" Click="AcceptTrail"/>
+       <Grid><TextBlock Text="保护半径" Style="{StaticResource Dim}"/><TextBlock x:Name="TrailPixels" HorizontalAlignment="Right" Style="{StaticResource Dim}"/></Grid>
+       <Slider x:Name="TrailWidth" Minimum="1" Maximum="16" StepFrequency="0.5" ValueChanged="TrailResize" AutomationProperties.Name="按 1080 高度计算的保护半径"/>
+       <Button Content="仅勾选单次亮线" Click="SelectSingles" HorizontalAlignment="Stretch"/>
+       <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="全部保护" Click="AcceptAllTrails"/><Button Content="全部取消" Click="RejectAllTrails"/>
+       </StackPanel>
+      </StackPanel>
+      <Border Height="1" Background="{StaticResource Edge}"/>
+      <StackPanel x:Name="BatchOptions" Visibility="Collapsed" Spacing="8">
+       <Grid><TextBlock Text="序列输出" Style="{StaticResource SectionHeading}"/><TextBlock x:Name="BatchLength" HorizontalAlignment="Right" Foreground="{StaticResource Accent}" FontSize="13"/></Grid>
+       <ComboBox x:Name="BatchFormat" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="BatchFormatChanged" AutomationProperties.Name="序列格式">
+        <ComboBoxItem Content="JPEG 预览  ·  1/4 尺寸"/>
+        <ComboBoxItem Content="16 位 TIFF  ·  全尺寸"/>
+       </ComboBox>
+       <CheckBox x:Name="BatchAdaptive" Click="AdaptiveChanged" Content="配准失败时缩小天空窗口" IsChecked="True" FontSize="13"
+                 ToolTipService.ToolTip="仅对当前帧成对减少天空邻帧，最少保留中心单帧。地景不变。取消勾选则遇错停止。"/>
+       <Button x:Name="BatchRestore" Content="打开断点并续算…" HorizontalAlignment="Stretch" Click="RestoreBatchClick"
+               ToolTipService.ToolTip="先选未完成任务，再选对应原片目录。按保存的分界和窗口，在同级新目录继续。"/>
+       <TextBlock x:Name="BatchSummary" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="19"/>
+       <Border Height="1" Background="{StaticResource Edge}"/>
+      </StackPanel>
+      <Button x:Name="StackColorButton" Content="堆栈显影  ·  自动匹配" Click="RawSettingsClick" HorizontalAlignment="Stretch" FontSize="13"/>
+      <CheckBox x:Name="StackCpu" Content="仅使用 CPU" Click="StackCpuChanged"/>
+      <Button x:Name="NarrowCenter" Content="选择中心帧" Visibility="Collapsed" Click="PickStack" HorizontalAlignment="Stretch"/>
+     </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Background="{StaticResource InsetPanel}" Spacing="9" Padding="16,12,16,15">
+     <TextBlock x:Name="StackState" Text="等待中心帧" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+     <ProgressBar x:Name="StackBar" Height="3" Foreground="{StaticResource Accent}"/>
+     <Button x:Name="StartStack" Content="生成堆栈照片" Style="{StaticResource Gold}" HorizontalAlignment="Stretch" Click="RunStack"/>
+     <Button x:Name="BatchRetry" Content="重试并续算" HorizontalAlignment="Stretch" Visibility="Collapsed" Click="RetryBatchClick"/>
+     <Button x:Name="BatchReduced" Content="检查缩减帧" HorizontalAlignment="Stretch" Visibility="Collapsed" Click="NextReduced"/>
+     <Button x:Name="BatchToTime" Content="进入延时摄影" HorizontalAlignment="Stretch" Visibility="Collapsed" Click="FromBatch"/>
+     <Button x:Name="BatchFolder" Content="打开输出文件夹" HorizontalAlignment="Stretch" Visibility="Collapsed" Click="RevealBatch"/>
+     <Button x:Name="StackToPhoto" Content="保存并进入照片处理…" ToolTipService.ToolTip="保存独立的原尺寸 RGB16 TIFF，在照片工作台继续调色" Click="SaveStack" Visibility="Collapsed" HorizontalAlignment="Stretch"/>
+     <Button x:Name="ExportStack" Content="导出 16 位 TIFF" HorizontalAlignment="Stretch" Click="SaveStack"/>
+    </StackPanel>
+   </Grid>
+   <Grid Grid.Row="1" Grid.ColumnSpan="3" Background="#1C1F23" BorderThickness="0,1,0,0" BorderBrush="{StaticResource StageBase}" Padding="18,10,18,12" RowSpacing="8">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Grid ColumnSpacing="14">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="TrackHeading" Text="堆栈范围" FontWeight="SemiBold" VerticalAlignment="Center"/>
+     <TextBlock Grid.Column="1" x:Name="RangeLabel" Style="{StaticResource Dim}" TextTrimming="CharacterEllipsis"/>
+     <Slider Grid.Column="2" x:Name="BatchCursor" Visibility="Collapsed" Width="238" Height="27" Minimum="1" Maximum="2" Value="1" StepFrequency="1" ValueChanged="BatchSeek" AutomationProperties.Name="查看输出帧"/>
+    </Grid>
+    <Grid Grid.Row="1" ColumnSpacing="12">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="105"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="SkyTrackLabel" VerticalAlignment="Center" Foreground="{StaticResource Accent}" FontSize="13"/>
+     <Grid Grid.Column="1" Background="{StaticResource ControlSurface}" CornerRadius="3"><Border x:Name="SkyTrack" Background="#574533" BorderThickness="1" BorderBrush="#EBB56F" CornerRadius="3"><TextBlock x:Name="SkySpan" FontSize="12" HorizontalAlignment="Center" Foreground="#FFCB83" VerticalAlignment="Center"/></Border></Grid>
+    </Grid>
+    <Grid Grid.Row="2" ColumnSpacing="12">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="105"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="GroundTrackLabel" VerticalAlignment="Center" Foreground="{StaticResource Signal}" FontSize="13"/>
+     <Grid Grid.Column="1" Background="{StaticResource ControlSurface}" CornerRadius="3"><Border x:Name="GroundTrack" Background="#264440" BorderThickness="1" BorderBrush="#68BEAF" CornerRadius="3"><TextBlock x:Name="GroundSpan" FontSize="12" HorizontalAlignment="Center" Foreground="#81DBCE" VerticalAlignment="Center"/></Border></Grid>
+    </Grid>
+   </Grid>
+  </Grid>
+  <Grid x:Name="TimeWorkspace" Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource CanvasBase}" ColumnSpacing="1" Visibility="Collapsed">
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="TimeLeft" Width="238"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="TimeRight" Width="294"/></Grid.ColumnDefinitions>
+   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition x:Name="TimeBottom" Height="268"/></Grid.RowDefinitions>
+   <ScrollViewer Background="{StaticResource Panel}" VerticalScrollBarVisibility="Auto">
+    <StackPanel x:Name="TimeSources" Spacing="9" Padding="14,12">
+     <TextBlock x:Name="TakeHeading" Text="序列素材" FontWeight="SemiBold"/>
+     <Grid x:Name="TimePosterBox" Background="#141619" Height="108" CornerRadius="4">
+      <Image x:Name="TimePoster" Stretch="Uniform"/>
+     </Grid>
+     <TextBlock x:Name="TimeTitle" Text="未打开序列" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="TimeSource" Style="{StaticResource Dim}" Text="风光或堆栈序列" TextWrapping="Wrap" LineHeight="19"/>
+     <TextBlock x:Name="ProxyStatus" Style="{StaticResource Dim}" TextWrapping="Wrap" Foreground="{StaticResource Signal}" Visibility="Collapsed"/>
+     <Button x:Name="TimeColorButton" Content="导入 RAW  ·  自动匹配" Click="RawSettingsClick" HorizontalAlignment="Stretch" FontSize="13"/>
+     <Button Content="导入风光序列" Click="PickLandscape" Style="{StaticResource Gold}" HorizontalAlignment="Stretch"/>
+     <Button Content="打开序列文件夹" Click="TimePick" HorizontalAlignment="Stretch"/>
+     <Button x:Name="TimeSurvey" Content="星空画质巡检" Click="SurveyOpen" HorizontalAlignment="Stretch" ToolTipService.ToolTip="巡检当前序列或直接选择原片文件夹"/>
+     <TextBlock x:Name="TimeTake" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="19"/>
+     <Border Background="{StaticResource Edge}" Height="1" Margin="0,4"/>
+     <TextBlock Text="图层与局部蒙版" Style="{StaticResource SectionHeading}"/>
+     <StackPanel x:Name="TimeLayers" Spacing="2"/>
+     <StackPanel x:Name="SkyPanel" Visibility="Collapsed" Spacing="6">
+      <Grid ColumnSpacing="4">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock x:Name="SkyStatus" FontSize="13" Foreground="{StaticResource Signal}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+       <CheckBox Grid.Column="1" x:Name="SkySoft" Content="柔化" MinWidth="64" Click="SkySoftClick" ToolTipService.ToolTip="沿固定蒙版柔化边缘"/>
+      </Grid>
+      <Grid ColumnSpacing="4">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <Button x:Name="SkyAdd" Content="补天空" Click="ChooseSkyBrush" HorizontalAlignment="Stretch" Padding="3,4"/>
+       <Button Grid.Column="1" x:Name="GroundAdd" Content="补地景" Click="ChooseSkyBrush" HorizontalAlignment="Stretch" Padding="3,4"/>
+      </Grid>
+      <StackPanel x:Name="BrushOptions" Visibility="Collapsed">
+       <TextBlock x:Name="BrushLabel" Style="{StaticResource Dim}"/>
+       <Slider x:Name="BrushSize" Minimum="1" Maximum="48" Value="6" ValueChanged="BrushSizeChanged" AutomationProperties.Name="修正半径"/>
+       <Button Content="完成修正" Click="DoneSkyBrush" HorizontalAlignment="Stretch"/>
+      </StackPanel>
+      <Grid ColumnSpacing="4">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <Button x:Name="SkyUndo" Content="撤销修正" Click="UndoSky" HorizontalAlignment="Stretch" Padding="2,4"/>
+       <Button Grid.Column="1" x:Name="SkyRestore" Content="恢复自动" Click="RestoreSky" HorizontalAlignment="Stretch" Padding="2,4"/>
+      </Grid>
+     </StackPanel>
+     <Grid x:Name="EdgePanel" ColumnSpacing="4" Visibility="Collapsed">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Button x:Name="EdgeBuild" Content="原片细化边缘" HorizontalAlignment="Stretch" Padding="4,6" Click="BuildEdgeClick"
+       ToolTipService.ToolTip="用当前原片细化整段天地与局部蒙版。请选择清晰、无遮挡的固定机位参考帧。"/>
+      <Button x:Name="EdgeRestore" Content="还原" Grid.Column="1" Click="RestoreEdgeClick" Padding="8,6" ToolTipService.ToolTip="移除原片细化，保留选区和调色关键帧"/>
+     </Grid>
+     <TextBlock x:Name="EdgeStatus" Style="{StaticResource Dim}" TextWrapping="Wrap" Foreground="{StaticResource Signal}" Visibility="Collapsed"/>
+     <TextBlock x:Name="TimeMaskHint" Text="沿用整段固定分界。渐变只影响所属图层。" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="20"/>
+    </StackPanel>
+   </ScrollViewer>
+   <Grid Grid.Column="1" Background="{StaticResource CanvasBase}">
+    <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="*"/><RowDefinition Height="46"/></Grid.RowDefinitions>
+    <Grid Background="{StaticResource Top}" Padding="10,0" ColumnSpacing="8">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Button Click="TimePick" Style="{StaticResource Tool}" ToolTipService.ToolTip="打开风光或堆栈文件夹 (Ctrl+O)"><FontIcon Glyph="&#xE8E5;" FontSize="16"/></Button>
+     <TextBlock x:Name="TimeCenter" Grid.Column="1" Text="延时摄影" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+      <Button x:Name="TimeOriginal" Style="{StaticResource Tool}" Content="调整前" Click="TimeCompare"/>
+      <Button x:Name="CompareLight" Style="{StaticResource Tool}" Content="去闪对比" Click="TimeCompare" ToolTipService.ToolTip="左侧关闭去闪，右侧使用当前配方。两侧同步播放并保留调色。"/>
+      <Button x:Name="ProofOpen" Style="{StaticResource Tool}" Content="原片检查" Click="ProofEnter" Foreground="{StaticResource Accent}" ToolTipService.ToolTip="原片画质检查 · 高倍率蒙版修正与关键帧试算"/>
+      <Button x:Name="TimeMask" Style="{StaticResource Tool}" Content="显示蒙版" Click="TimeCompare"/>
+     </StackPanel>
+    </Grid>
+    <Image Grid.Row="1" x:Name="TimeImage" Stretch="Uniform"/>
+    <Canvas Grid.Row="1" x:Name="GradeCanvas" Background="Transparent" Visibility="Collapsed"
+     SizeChanged="GradeResize" PointerPressed="GradeDown" PointerMoved="GradeMove" PointerReleased="GradeUp"
+     PointerCanceled="GradeLost" PointerCaptureLost="GradeLost"/>
+    <Canvas Grid.Row="1" x:Name="MotionPathLayer" IsHitTestVisible="False"/>
+    <Canvas Grid.Row="1" x:Name="TimeSurface" SizeChanged="GradeResize"/>
+    <Canvas Grid.Row="1" x:Name="SkyCanvas" Background="Transparent" Visibility="Collapsed"
+     PointerPressed="SkyDown" PointerMoved="SkyMove" PointerReleased="SkyUp" PointerCanceled="SkyLost" PointerCaptureLost="SkyLost">
+     <Polyline x:Name="SkyStroke" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.75"/>
+    </Canvas>
+    <Canvas Grid.Row="1" x:Name="LightReferenceCanvas" Background="Transparent" Visibility="Collapsed"
+     SizeChanged="LightReferenceResize" PointerPressed="LightReferenceDown" PointerMoved="LightReferenceMove"
+     PointerReleased="LightReferenceUp" PointerCanceled="LightReferenceLost" PointerCaptureLost="LightReferenceLost">
+     <Rectangle x:Name="LightSkyRectangle" Stroke="#8BD7FF" StrokeThickness="2" IsHitTestVisible="False"/>
+     <Rectangle x:Name="LightGroundRectangle" Stroke="#8ADEAE" StrokeThickness="2" IsHitTestVisible="False"/>
+    </Canvas>
+    <StackPanel Grid.Row="1" x:Name="TimeWelcome" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" Padding="12">
+     <FontIcon Glyph="&#xE916;" Foreground="{StaticResource Accent}" FontSize="34"/>
+     <TextBlock Text="导入一段延时摄影素材" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+     <TextBlock Text="选择连续的 NEF 或 TIFF，也可以拖入风光或堆栈序列文件夹。" TextAlignment="Center" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+     <Button Content="选择风光原片" Click="PickLandscape" Style="{StaticResource Gold}" HorizontalAlignment="Center"/>
+     <Button Content="打开序列文件夹" Click="TimePick" HorizontalAlignment="Center"/>
+     <Button Content="直接巡检星空原片" Click="SurveyOpen" Style="{StaticResource Tool}" HorizontalAlignment="Center"/>
+    </StackPanel>
+    <Border Grid.Row="1" x:Name="LightProgress" CornerRadius="6" Visibility="Collapsed" Background="#ED222529" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20" MinWidth="268">
+     <StackPanel Spacing="12">
+      <TextBlock Text="分析延时序列" FontWeight="SemiBold" FontSize="16"/>
+      <TextBlock x:Name="LightProgressText" Style="{StaticResource Dim}"/>
+      <ProgressBar x:Name="LightBar" Foreground="{StaticResource Accent}"/>
+      <Button Content="取消分析" Click="CancelLight" HorizontalAlignment="Right"/>
+     </StackPanel>
+    </Border>
+    <Border Grid.Row="1" x:Name="TimeAlert" Background="#ED292D31" Padding="12,7" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12" Visibility="Collapsed">
+     <TextBlock x:Name="TimeNotice" Foreground="#FFD499" TextWrapping="Wrap" FontSize="13"/>
+    </Border>
+    <Grid Grid.Row="2" Background="{StaticResource Top}" Padding="12,0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="TimeCode" FontFamily="Consolas" VerticalAlignment="Center" Text="00:00:00:00" Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis"/>
+     <StackPanel Orientation="Horizontal" Grid.Column="1" x:Name="TimeTransport" Spacing="5">
+      <Button Style="{StaticResource Tool}" Click="TimeStep" Tag="first" ToolTipService.ToolTip="首帧"><FontIcon Glyph="&#xE892;" FontSize="15"/></Button>
+      <Button Style="{StaticResource Tool}" Click="TimeStep" Tag="prev" ToolTipService.ToolTip="上一帧"><FontIcon Glyph="&#xE76B;" FontSize="14"/></Button>
+      <Button x:Name="PreviewPlay" Style="{StaticResource Tool}" Click="TimePlayClick" ToolTipService.ToolTip="区间播放或暂停 (空格)"><FontIcon x:Name="TimePlayIcon" Glyph="&#xE768;" FontSize="19"/></Button>
+      <Button Style="{StaticResource Tool}" Click="TimeStep" Tag="next" ToolTipService.ToolTip="下一帧"><FontIcon Glyph="&#xE76C;" FontSize="14"/></Button>
+      <Button Style="{StaticResource Tool}" Click="TimeStep" Tag="last" ToolTipService.ToolTip="末帧"><FontIcon Glyph="&#xE893;" FontSize="15"/></Button>
+     </StackPanel>
+     <TextBlock Grid.Column="2" x:Name="TimeOrdinal" Text="0 / 0" Style="{StaticResource Dim}" HorizontalAlignment="Right"/>
+    </Grid>
+   </Grid>
+   <Grid Grid.Column="2" Background="{StaticResource Panel}">
+    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel x:Name="TimeInspector" Padding="14,12" Spacing="9">
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <Button x:Name="TimeFraming" Style="{StaticResource Tool}" Padding="5,6" Click="OpenFraming" HorizontalAlignment="Stretch"
+               ToolTipService.ToolTip="裁剪、旋转、水平拉直与镜头校正 · 统一应用到整段延时">
+        <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7A8;" FontSize="14"/><TextBlock Text="裁剪与镜头" FontSize="13"/></StackPanel>
+       </Button>
+       <Button Grid.Column="1" x:Name="TimeCoordinates" Content="原图定位" Click="ToggleCoordinates" Visibility="Collapsed"
+               FontSize="12" Padding="8,5" ToolTipService.ToolTip="在原图上编辑蒙版和控制点，切回成片查看最终取景。不会更改导出。"/>
+      </Grid>
+      <Grid x:Name="GradeTabs" ColumnSpacing="4">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.18*"/><ColumnDefinition Width="1.05*"/></Grid.ColumnDefinitions>
+       <Button x:Name="GradeBasic" Click="GradeTabClick" Style="{StaticResource Tool}" Content="基础" Padding="2,5" HorizontalAlignment="Stretch"/>
+       <Button x:Name="GradeColor" Grid.Column="1" Click="GradeTabClick" Style="{StaticResource Tool}" Content="分层调色" ToolTipService.ToolTip="色调、颜色分级、曲线与 HSL" FontSize="13" Padding="2,5" HorizontalAlignment="Stretch"/>
+       <Button x:Name="GradeLocal" Grid.Column="2" Click="GradeTabClick" Style="{StaticResource Tool}" Content="局部蒙版" FontSize="13" Padding="2,5" HorizontalAlignment="Stretch"/>
+      </Grid>
+      <ContentControl x:Name="GradeEnabled" HorizontalContentAlignment="Stretch">
+      <StackPanel x:Name="GradeAdvanced" Visibility="Collapsed" Spacing="7">
+       <ComboBox x:Name="GradeParent" HorizontalAlignment="Stretch" SelectionChanged="GradeParentChanged" AutomationProperties.Name="作用图层">
+        <ComboBoxItem Content="全局"/><ComboBoxItem Content="天空"/><ComboBoxItem Content="地景"/>
+       </ComboBox>
+       <Button x:Name="TimeLookButton" Content="分层预设与复制" HorizontalAlignment="Stretch" Padding="5,4">
+        <Button.Flyout><MenuFlyout>
+         <MenuFlyoutItem Text="从当前帧新建预设…" Click="NewLookClick"/>
+         <MenuFlyoutItem Text="从预设库应用到当前帧…" Click="LookShelfClick"/>
+         <MenuFlyoutSeparator/>
+         <MenuFlyoutItem Text="复制当前帧分层调色" Click="CopyTimeLook"/>
+         <MenuFlyoutItem Text="选择性粘贴到当前帧…" Click="PasteSelectedClick"/>
+        </MenuFlyout></Button.Flyout>
+       </Button>
+       <StackPanel x:Name="GradeMasks" Spacing="5">
+        <Grid ColumnSpacing="5">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <Button x:Name="GradeLinear" Content="＋ 线性渐变" Click="GradeAdd" HorizontalAlignment="Stretch" Padding="3,4" FontSize="13"/>
+         <Button x:Name="GradeRadial" Grid.Column="1" Content="＋ 径向渐变" Click="GradeAdd" HorizontalAlignment="Stretch" Padding="3,4" FontSize="13"/>
+        </Grid>
+        <Grid ColumnSpacing="5">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <Button x:Name="GradeBrush" Content="＋ 画笔" Click="GradeAdd" HorizontalAlignment="Stretch" Padding="3,4" FontSize="13"/>
+         <Button x:Name="GradeLuma" Grid.Column="1" Content="＋ 亮度" Click="GradeAdd" HorizontalAlignment="Stretch" Padding="3,4" FontSize="13"/>
+         <Button x:Name="GradeChroma" Grid.Column="2" Content="＋ 颜色" Click="GradeAdd" HorizontalAlignment="Stretch" Padding="3,4" FontSize="13"/>
+        </Grid>
+        <ComboBox x:Name="GradeList" Visibility="Collapsed" SelectionChanged="GradeListChanged"/>
+        <Grid ColumnSpacing="4">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <TextBlock x:Name="MaskCountLabel" Style="{StaticResource Dim}"/>
+         <Button x:Name="MaskDuplicate" Grid.Column="1" Style="{StaticResource Tool}" Click="DuplicateTimeMask" Content="复制" ToolTipService.ToolTip="复制蒙版及全部关键帧，整组变换时复制全组"/>
+         <Button x:Name="MaskRename" Grid.Column="2" Style="{StaticResource Tool}" Click="RenameTimeMaskClick" Content="重命名"/>
+        </Grid>
+        <Grid ColumnSpacing="4">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <ToggleButton x:Name="TimeDots" Content="定位点" Padding="6,4" FontSize="12" IsChecked="True" Click="CanvasToolClick" ToolTipService.ToolTip="显示所有蒙版的控制点，点击切换 (H)"/>
+         <ToggleButton x:Name="TimeWarp" Grid.Column="1" Content="整体变换" Padding="6,4" FontSize="12" Click="CanvasToolClick" ToolTipService.ToolTip="变换整条轨的全部关键帧 · 拖中心移动，方点缩放，圆点旋转"/>
+         <ComboBox x:Name="TimeLook" Grid.Column="2" HorizontalAlignment="Stretch" MinWidth="0" FontSize="12" Padding="6,3" SelectedIndex="0" SelectionChanged="MaskLookChanged" AutomationProperties.Name="蒙版检查模式">
+          <x:String>图层色</x:String><x:String>红色叠加</x:String><x:String>黑白选区</x:String><x:String>局部彩色</x:String>
+         </ComboBox>
+        </Grid>
+        <Button x:Name="ResumeTracking" Visibility="Collapsed" Content="继续复核跟踪" Click="ResumeTrackingClick" Style="{StaticResource Gold}" HorizontalAlignment="Stretch" Padding="4,4" ToolTipService.ToolTip="恢复上次的置信度、选段和人工锚点，无需重新分析"/>
+        <Button x:Name="TrackTargetButton" Content="跟踪目标" Click="BeginTargetClick" HorizontalAlignment="Stretch" Padding="4,4" ToolTipService.ToolTip="单目标、多点、星点群或广域星空跟踪，生成蒙版组关键帧"/>
+        <TextBlock x:Name="TimeWarpNote" Visibility="Collapsed" Style="{StaticResource Dim}" TextWrapping="Wrap" Text="整轨所有键 · 拖中心移动，方点缩放，圆点旋转。Shift 限制方向或吸附 15°，Esc 退出。"/>
+        <StackPanel x:Name="MotionTools" Spacing="3" Visibility="Collapsed">
+         <Grid ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Button x:Name="MotionReset" Grid.Column="3" Style="{StaticResource Tool}" Content="原位" Click="MotionKeyClick" ToolTipService.ToolTip="把当前帧设为原始位置、100% 缩放和零旋转"/>
+          <Button x:Name="MotionPrevious" Style="{StaticResource Tool}" Click="MotionStep" ToolTipService.ToolTip="上一个组关键帧" AutomationProperties.Name="上一个组关键帧"><FontIcon Glyph="&#xE76B;" FontSize="12"/></Button>
+          <Button x:Name="MotionKey" Grid.Column="1" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Click="MotionKeyClick" Content="添加组关键帧"/>
+          <Button x:Name="MotionNext" Grid.Column="2" Style="{StaticResource Tool}" Click="MotionStep" ToolTipService.ToolTip="下一个组关键帧" AutomationProperties.Name="下一个组关键帧"><FontIcon Glyph="&#xE76C;" FontSize="12"/></Button>
+         </Grid>
+         <Grid ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <ToggleButton x:Name="MotionPathToggle" Content="轨迹" IsChecked="True" FontSize="12" Padding="8,3" ToolTipService.ToolTip="显示组中心的运动轨迹与时间采样点"/>
+          <Button x:Name="MotionEaseButton" Grid.Column="1" Click="ShowMotionEase" Style="{StaticResource Tool}" Content="缓动曲线" HorizontalAlignment="Stretch" Padding="4,3" FontSize="12"/>
+          <Button x:Name="MotionCopyButton" Grid.Column="2" Style="{StaticResource Tool}" Content="复制组键" HorizontalAlignment="Stretch" Padding="4,3" FontSize="12"/>
+         </Grid>
+         <TextBlock x:Name="MotionStatus" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Accent}"/>
+        </StackPanel>
+        <ContentControl x:Name="TimeShelfHost" HorizontalContentAlignment="Stretch"/>
+        <Grid ColumnSpacing="3">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <TextBlock Text="编辑历史" Style="{StaticResource Dim}"/>
+         <Button x:Name="MaskUndoButton" Grid.Column="1" Style="{StaticResource Tool}" Content="撤销" Click="TimeMaskUndoClick" ToolTipService.ToolTip="撤销当前工作台编辑 (Ctrl+Z)"/>
+         <Button x:Name="MaskRedoButton" Grid.Column="2" Style="{StaticResource Tool}" Content="重做" Click="TimeMaskRedoClick" ToolTipService.ToolTip="重做当前工作台编辑 (Ctrl+Y)"/>
+        </Grid>
+        <ContentControl x:Name="TimeHistoryHost" HorizontalContentAlignment="Stretch"/>
+       </StackPanel>
+       <Grid x:Name="GradeMaskTabs" ColumnSpacing="5" Visibility="Collapsed">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Button x:Name="GradeSelectionTab" Content="选区" Style="{StaticResource Tool}" Click="GradeMaskTabClick" HorizontalAlignment="Stretch"/>
+        <Button x:Name="GradeAdjustmentTab" Grid.Column="1" Content="调色" Style="{StaticResource Tool}" Click="GradeMaskTabClick" HorizontalAlignment="Stretch"/>
+       </Grid>
+       <Grid ColumnSpacing="6">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock x:Name="GradeStatus" Style="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <Button x:Name="GradeEase" Grid.Column="1" Click="EditInterpolation" Content="区间插值"/>
+       </Grid>
+       <Grid x:Name="GradeNavigation" ColumnSpacing="5">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Button x:Name="GradePrev" Click="GradeJump" ToolTipService.ToolTip="上一关键帧"><FontIcon Glyph="&#xE76B;" FontSize="12"/></Button>
+        <Button x:Name="GradeKey" Grid.Column="1" Click="GradeKeyClick" HorizontalAlignment="Stretch" Content="添加关键帧"/>
+        <Button x:Name="GradeNext" Grid.Column="2" Click="GradeJump" ToolTipService.ToolTip="下一关键帧"><FontIcon Glyph="&#xE76C;" FontSize="12"/></Button>
+       </Grid>
+       <Grid x:Name="GradeActions" ColumnSpacing="5">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Button x:Name="GradeFade" Click="GradeFadeClick" Content="淡出至此" ToolTipService.ToolTip="在当前帧为整个局部蒙版写入零不透明度" HorizontalAlignment="Stretch" FontSize="13" Padding="2,4"/>
+        <Button x:Name="GradeRemove" Content="移除蒙版" Grid.Column="1" HorizontalAlignment="Stretch" FontSize="13" Padding="2,4">
+         <Button.Flyout><Flyout><StackPanel Spacing="8">
+          <TextBlock Text="移除此蒙版及它的全部关键帧？"/>
+          <Button HorizontalAlignment="Stretch" Click="GradeRemoveClick" Content="确认移除"/>
+         </StackPanel></Flyout></Button.Flyout>
+        </Button>
+       </Grid>
+       <ContentControl x:Name="GradeHost" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch"/>
+       <StackPanel x:Name="GradeSelectionTools" Visibility="Collapsed" Spacing="6">
+        <Grid ColumnSpacing="5">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <CheckBox x:Name="GradeOverlay" Content="显示蒙版" MinWidth="0" FontSize="13" Checked="GradeOverlayChanged" Unchecked="GradeOverlayChanged"/>
+         <Button x:Name="GradeInvert" Grid.Column="1" Content="反选" FontSize="13" Click="GradeInvertClick" HorizontalAlignment="Stretch"/>
+        </Grid>
+        <StackPanel x:Name="GradeRangeTools" Spacing="4">
+         <Button x:Name="GradePick" Content="画面取样" Style="{StaticResource Tool}" Click="GradePickClick" HorizontalAlignment="Stretch"/>
+         <TextBlock x:Name="GradeSample" Style="{StaticResource Dim}" FontSize="12"/>
+         <Slider x:Name="GradeLow" Header="亮度下限 (%)" Minimum="0" Maximum="100" StepFrequency=".1" ValueChanged="GradeRangeChanged"/>
+         <Slider x:Name="GradeHigh" Header="亮度上限 (%)" Minimum="0" Maximum="100" StepFrequency=".1" ValueChanged="GradeRangeChanged"/>
+         <Slider x:Name="GradeTolerance" Header="颜色容差 (%)" Minimum="0" Maximum="100" StepFrequency=".1" ValueChanged="GradeRangeChanged"/>
+         <Slider x:Name="GradeSoft" Header="选区过渡 (%)" Minimum="0" Maximum="100" StepFrequency=".1" ValueChanged="GradeRangeChanged"/>
+        </StackPanel>
+        <StackPanel x:Name="GradeBrushTools" Spacing="4">
+         <Grid ColumnSpacing="5">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button x:Name="GradePaint" Content="添加" Style="{StaticResource Tool}" Click="GradeBrushModeClick" HorizontalAlignment="Stretch"/>
+          <Button x:Name="GradeErase" Grid.Column="1" Content="擦除" Style="{StaticResource Tool}" Click="GradeBrushModeClick" HorizontalAlignment="Stretch"/>
+         </Grid>
+         <Slider x:Name="GradeBrushSize" Header="画笔直径（画幅短边 %）" Minimum="1" Maximum="50" Value="8" StepFrequency="1"/>
+         <Slider x:Name="GradeBrushFeather" Header="画笔羽化 (%)" Minimum="1" Maximum="100" Value="50" StepFrequency="1"/>
+         <Slider x:Name="GradeBrushFlow" Header="画笔浓度 (%)" Minimum="1" Maximum="100" Value="100" StepFrequency="1"/>
+         <CheckBox x:Name="GradeEdge" Content="自动识别边缘" MinWidth="0" FontSize="13" Checked="GradeEdgeChanged" Unchecked="GradeEdgeChanged"/>
+         <Slider x:Name="GradeEdgeTolerance" Header="边缘容差 (%)" Minimum="1" Maximum="100" Value="12" StepFrequency="1" Visibility="Collapsed"/>
+        </StackPanel>
+        <Button x:Name="GradeCancelStroke" Content="取消画笔描绘" Style="{StaticResource Tool}" Click="GradeCancelStrokeClick" Visibility="Collapsed" HorizontalAlignment="Stretch"/>
+       </StackPanel>
+       <TextBlock x:Name="GradeHelp" Style="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap" LineHeight="19"/>
+      </StackPanel>
+      </ContentControl>
+      <StackPanel x:Name="GradeLegacy" Spacing="10">
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="自动视觉去闪" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold"/>
+       <ToggleSwitch x:Name="LightEnable" Grid.Column="1" OffContent="" OnContent="" MinWidth="46" Toggled="LightToggle" AutomationProperties.Name="自动视觉去闪"/>
+      </Grid>
+      <StackPanel x:Name="LightReferenceOptions" Spacing="5" Visibility="Collapsed">
+       <Grid ColumnSpacing="5" RowSpacing="4">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Button x:Name="LightSkyBox" Content="天空框选" Click="ChooseLightReference" HorizontalAlignment="Stretch" Padding="5,4" FontSize="12"/>
+        <Button x:Name="LightSkyReset" Grid.Column="1" Content="重置" Click="ResetLightReference" Padding="5,4" FontSize="12" AutomationProperties.Name="重置天空参考框"/>
+        <ComboBox x:Name="LightSkyRounds" Grid.Column="2" SelectionChanged="LightRoundsChanged" FontSize="12" AutomationProperties.Name="天空去闪轮数">
+         <ComboBoxItem Content="1 轮"/><ComboBoxItem Content="2 轮"/><ComboBoxItem Content="3 轮"/>
+        </ComboBox>
+        <Button x:Name="LightGroundBox" Grid.Row="1" Content="地景框选" Click="ChooseLightReference" HorizontalAlignment="Stretch" Padding="5,4" FontSize="12"/>
+        <Button x:Name="LightGroundReset" Grid.Row="1" Grid.Column="1" Content="重置" Click="ResetLightReference" Padding="5,4" FontSize="12" AutomationProperties.Name="重置地景参考框"/>
+        <ComboBox x:Name="LightGroundRounds" Grid.Row="1" Grid.Column="2" SelectionChanged="LightRoundsChanged" FontSize="12" AutomationProperties.Name="地景去闪轮数">
+         <ComboBoxItem Content="1 轮"/><ComboBoxItem Content="2 轮"/><ComboBoxItem Content="3 轮"/>
+        </ComboBox>
+       </Grid>
+       <CheckBox x:Name="DayNightOption" Content="日转夜 / 夜转日曝光过渡" Checked="DayNightChanged" Unchecked="DayNightChanged" IsThreeState="False"
+           FontSize="13" MinHeight="28" MinWidth="0" ToolTipService.ToolTip="分析后平滑持续曝光调档，保留长时间明暗趋势。缺少相机参数时按画面估计。"/>
+       <Button x:Name="NextExposure" Content="下一处曝光变化" Visibility="Collapsed" Click="JumpExposure" HorizontalAlignment="Stretch" Style="{StaticResource Tool}"/>
+       <TextBlock x:Name="LightReferenceStatus" Style="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap"/>
+      </StackPanel>
+      <Button x:Name="ReleaseGuard" Click="ReleaseGlobalGuard" Visibility="Collapsed" Content="解除本帧巡检保护" HorizontalAlignment="Stretch"/>
+      <Button x:Name="LightGuard" Content="从巡检保护去闪…" Click="ImportProtection" HorizontalAlignment="Stretch" ToolTipService.ToolTip="流星保护天空，短时闪光可同时保护天空和地景"/>
+      <Button x:Name="LightAnalyze" Click="AnalyzeLight" HorizontalAlignment="Stretch" Content="分析天空与地景"/>
+      <StackPanel x:Name="LightSettings" Spacing="6" Visibility="Collapsed">
+       <CheckBox x:Name="LightSplit" Content="天空、地景独立去闪" Click="SplitClick" MinHeight="28"/>
+       <StackPanel x:Name="LayerMeter" Spacing="5">
+        <Grid ColumnSpacing="5">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <Button x:Name="MeterSky" Content="天空" Click="SelectMeter" HorizontalAlignment="Stretch"/>
+         <Button x:Name="MeterGround" Content="地景" Grid.Column="1" Click="SelectMeter" HorizontalAlignment="Stretch"/>
+        </Grid>
+        <CheckBox x:Name="BandEnabled" Content="启用本层" Click="BandClick" MinHeight="26"/>
+        <CheckBox x:Name="EventGuard" Content="保护流星与短时亮光" Click="BandClick" MinHeight="26"/>
+        <Grid ColumnSpacing="5">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <Button x:Name="PinEvent" Content="保护本帧" Click="PinClick" HorizontalAlignment="Stretch" FontSize="12"/>
+         <Button x:Name="NextEvent" Grid.Column="1" Content="下一事件" Click="JumpEvent" HorizontalAlignment="Stretch" FontSize="12"/>
+        </Grid>
+        <TextBlock x:Name="EventInfo" TextWrapping="Wrap" Foreground="#90CDEE" FontSize="12"/>
+       </StackPanel>
+       <Grid x:Name="GlobalMeter" ColumnSpacing="7">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <TextBlock Text="参考区" Style="{StaticResource Dim}"/>
+        <ComboBox Grid.Column="1" x:Name="LightRegion" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="LightZone">
+         <ComboBoxItem Content="整个画面"/><ComboBoxItem Content="画面中央"/><ComboBoxItem Content="上半画面"/><ComboBoxItem Content="下半画面"/>
+        </ComboBox>
+       </Grid>
+       <Grid><TextBlock Text="去闪强度" Style="{StaticResource Dim}"/><TextBlock x:Name="LightAmount" HorizontalAlignment="Right" Style="{StaticResource Dim}"/></Grid>
+       <Slider x:Name="LightStrength" Maximum="100" StepFrequency="1" ValueChanged="LightChanged" AutomationProperties.Name="去闪强度"/>
+       <Grid><TextBlock Text="平滑半径" Style="{StaticResource Dim}"/><TextBlock x:Name="LightRange" HorizontalAlignment="Right" Style="{StaticResource Dim}"/></Grid>
+       <Slider x:Name="LightRadius" Minimum="2" Maximum="30" StepFrequency="1" ValueChanged="LightChanged" AutomationProperties.Name="平滑半径"/>
+       <TextBlock x:Name="LightApplied" Foreground="{StaticResource Signal}" FontSize="13" TextWrapping="Wrap"/>
+      </StackPanel>
+      <Border Background="{StaticResource Edge}" Height="1" Margin="0,2"/>
+      <TextBlock x:Name="TimeLayerName" Text="全局调整" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <ComboBox x:Name="BasicField" SelectionChanged="SelectBasicField" HorizontalAlignment="Stretch" AutomationProperties.Name="基础调色参数"/>
+       <Button x:Name="TimeEase" Grid.Column="1" Click="EditInterpolation" Content="区间插值"/>
+      </Grid>
+      <TextBlock x:Name="TimeStatus" Style="{StaticResource Dim}" Text="调色关键帧" TextWrapping="Wrap"/>
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <Button x:Name="TimePrevKey" Click="TimeJump" ToolTipService.ToolTip="上一关键帧"><FontIcon Glyph="&#xE76B;" FontSize="12"/></Button>
+       <Button Grid.Column="1" x:Name="TimeKey" Click="TimeKeyClick" HorizontalAlignment="Stretch" Content="添加关键帧"/>
+       <Button Grid.Column="2" x:Name="TimeNextKey" Click="TimeJump" ToolTipService.ToolTip="下一关键帧"><FontIcon Glyph="&#xE76C;" FontSize="12"/></Button>
+      </Grid>
+      <Border Background="{StaticResource Edge}" Height="1" Margin="0,3"/>
+      <Grid><TextBlock Text="曝光" VerticalAlignment="Center"/><TextBlock x:Name="TimeEvLabel" HorizontalAlignment="Right" Foreground="{StaticResource Accent}"/></Grid>
+      <Slider x:Name="TimeEv" Minimum="-3" Maximum="3" StepFrequency=".05" ValueChanged="TimeAdjust" AutomationProperties.Name="图层曝光"/>
+      <StackPanel x:Name="TimeColor" Spacing="6" Visibility="Collapsed">
+       <Grid><TextBlock Text="冷暖"/><TextBlock x:Name="TimeWarmLabel" HorizontalAlignment="Right" Style="{StaticResource Dim}"/></Grid>
+       <Slider x:Name="TimeWarm" Minimum="-100" Maximum="100" StepFrequency="1" ValueChanged="TimeAdjust" AutomationProperties.Name="图层冷暖"/>
+       <Grid><TextBlock Text="饱和度"/><TextBlock x:Name="TimeSatLabel" HorizontalAlignment="Right" Style="{StaticResource Dim}"/></Grid>
+       <Slider x:Name="TimeSat" Minimum="-100" Maximum="100" StepFrequency="1" ValueChanged="TimeAdjust" AutomationProperties.Name="图层饱和度"/>
+      </StackPanel>
+      <StackPanel x:Name="TimeGradient" Spacing="7" Visibility="Collapsed">
+       <Grid><TextBlock Text="渐变中心"/><TextBlock x:Name="TimeMidLabel" HorizontalAlignment="Right" Style="{StaticResource Dim}"/></Grid>
+       <Slider x:Name="TimeMid" Maximum="100" Value="50" StepFrequency="1" ValueChanged="TimeAdjust" AutomationProperties.Name="渐变中心"/>
+       <Grid><TextBlock Text="渐变宽度"/><TextBlock x:Name="TimeSpanLabel" HorizontalAlignment="Right" Style="{StaticResource Dim}"/></Grid>
+       <Slider x:Name="TimeGradientWidth" Minimum="5" Maximum="200" Value="60" StepFrequency="1" ValueChanged="TimeAdjust" AutomationProperties.Name="渐变宽度"/>
+       <TextBlock x:Name="TimeDirection" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="19"/>
+      </StackPanel>
+      <TextBlock Text="调节滑块自动写入当前帧。相邻关键帧之间自动过渡。" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="20"/>
+      <Border Background="{StaticResource Edge}" Height="1" Margin="0,3"/>
+      </StackPanel>
+      <TextBlock Text="整段过渡方式"/>
+      <ComboBox x:Name="TimeBlend" SelectionChanged="TimeBlendChanged" SelectedIndex="0" HorizontalAlignment="Stretch">
+       <ComboBoxItem Content="平滑过渡"/><ComboBoxItem Content="线性过渡"/>
+      </ComboBox>
+      <TextBlock x:Name="TimeDetails" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="20"/>
+     </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="1" Background="{StaticResource InsetPanel}" Padding="12,10" Spacing="8">
+     <Grid ColumnSpacing="7">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Button x:Name="LoadTimeKeys" Content="载入关键帧" HorizontalAlignment="Stretch" Click="TimeLoadClick" Padding="4,6"/>
+      <Button x:Name="SaveTimeKeys" Grid.Column="1" Content="保存关键帧" HorizontalAlignment="Stretch" Click="TimeSaveClick" Padding="4,6"/>
+     </Grid>
+     <Grid ColumnSpacing="6">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="1.25*"/></Grid.ColumnDefinitions>
+      <Button x:Name="TimeExport" Content="导出预览" HorizontalAlignment="Stretch" Padding="3,7" Click="TimeExportClick"/>
+      <Button Grid.Column="1" x:Name="TimeMaster" Content="原尺寸 TIFF" Padding="3,7" HorizontalAlignment="Stretch" Click="MasterClick"/>
+     </Grid>
+     <Grid ColumnSpacing="6">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button x:Name="TimeToEdit" HorizontalAlignment="Stretch" Padding="3,7" Content="加入剪辑" Click="EditAddClick"/>
+      <Button Grid.Column="1" x:Name="TimeUpdateEdit" HorizontalAlignment="Stretch" Padding="3,7" Content="更新剪辑" Click="EditAddClick"/>
+     </Grid>
+     <Button x:Name="TimeVideo" Style="{StaticResource Gold}" Content="导出 4K 视频" HorizontalAlignment="Stretch" Click="MasterClick" Padding="4,7"/>
+    </StackPanel>
+   </Grid>
+   <Grid Grid.Row="1" Grid.ColumnSpan="3" Background="{StaticResource Top}" Padding="14,6,14,10" RowSpacing="3" ColumnSpacing="10">
+    <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition x:Name="LightRow" Height="0"/><RowDefinition Height="*"/><RowDefinition Height="48"/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition x:Name="TimeRail" Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Grid ColumnSpacing="4">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <Button x:Name="TimeRangeButton" Style="{StaticResource Tool}" Content="回放设置" FontSize="12" HorizontalAlignment="Stretch" Padding="2,5">
+      <Button.Flyout>
+       <Flyout Placement="Top">
+        <StackPanel MinWidth="254" Spacing="9">
+         <TextBlock x:Name="PreviewSpan" FontWeight="SemiBold"/>
+         <Grid ColumnSpacing="5">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button x:Name="SetPreviewIn" Content="设入点" HorizontalAlignment="Stretch" Padding="5" Click="ReviewCommand" ToolTipService.ToolTip="当前帧作为开始 (Shift+I)"/>
+          <Button x:Name="SetPreviewOut" Grid.Column="1" Content="设出点" HorizontalAlignment="Stretch" Padding="5" Click="ReviewCommand" ToolTipService.ToolTip="当前帧作为结束 (Shift+O)"/>
+          <Button x:Name="ClearPreview" Grid.Column="2" Content="全段" HorizontalAlignment="Stretch" Padding="5" Click="ReviewCommand"/>
+         </Grid>
+         <Grid x:Name="SpeedButtons" ColumnSpacing="4">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button Content="0.25×" Tag="0.25" Grid.Column="0" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Click="ReviewCommand"/>
+          <Button Content="0.5×" Tag="0.5" Grid.Column="1" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Click="ReviewCommand"/>
+          <Button Content="1×" Tag="1" Grid.Column="2" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Click="ReviewCommand"/>
+          <Button Content="2×" Tag="2" Grid.Column="3" Style="{StaticResource Tool}" HorizontalAlignment="Stretch" Click="ReviewCommand"/>
+         </Grid>
+         <Grid ColumnSpacing="6">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button x:Name="ReversePreview" Style="{StaticResource Tool}" Content="倒放" HorizontalAlignment="Stretch" Click="ReviewCommand"/>
+          <Button x:Name="LoopPreview" Grid.Column="1" Style="{StaticResource Tool}" Content="循环   L" HorizontalAlignment="Stretch" Click="ReviewCommand"/>
+         </Grid>
+         <TextBlock Style="{StaticResource Dim}" FontSize="12" Text="仅影响逐帧预览。空格播放，左右键步进。"/>
+        </StackPanel>
+       </Flyout>
+      </Button.Flyout>
+     </Button>
+     <Button x:Name="TimeCurveButton" Grid.Column="1" Style="{StaticResource Tool}" Content="曝光曲线" Padding="1,4" FontSize="12"
+             HorizontalAlignment="Stretch" Click="ToggleExposureCurve" ToolTipService.ToolTip="编辑当前基础图层的曝光曲线 (Shift+C)"/>
+    </Grid>
+    <Canvas Grid.Column="1" Height="3" VerticalAlignment="Top" IsHitTestVisible="False">
+     <Border x:Name="TimeBand" Height="3" Background="{StaticResource Signal}" CornerRadius="1" Visibility="Collapsed"/>
+    </Canvas>
+    <Slider x:Name="TimeScrub" Grid.Column="1" Maximum="1" StepFrequency="1" ValueChanged="TimeSeek" AutomationProperties.Name="延时时间线"/>
+    <Canvas x:Name="TimeSurveyMarks" Grid.Column="1" Height="4" VerticalAlignment="Bottom" IsHitTestVisible="False" SizeChanged="SurveyMarksResize"/>
+    <StackPanel Grid.Row="1" x:Name="LightLegend" VerticalAlignment="Center" Visibility="Collapsed" Spacing="4">
+     <TextBlock x:Name="LightLegendTitle" Text="亮度曲线  ·  EV" FontWeight="SemiBold" FontSize="13"/>
+     <StackPanel Orientation="Horizontal" Spacing="9">
+      <TextBlock Text="━ 原始" Foreground="#A5A2E8" FontSize="12"/>
+      <TextBlock x:Name="LightLegendAfter" Text="━ 目标" Foreground="{StaticResource Accent}" FontSize="12"/>
+     </StackPanel>
+     <TextBlock x:Name="LightValue" Style="{StaticResource Dim}" FontSize="12"/>
+    </StackPanel>
+    <Canvas x:Name="LightPlot" Grid.Row="1" Grid.Column="1" Background="{StaticResource RailBase}" SizeChanged="LightResize" Tapped="LightTap"/>
+    <Grid x:Name="TimeLabels" Grid.Row="2"/>
+    <Grid x:Name="TimePaths" Grid.Row="2" Grid.Column="1" Background="{StaticResource RailBase}" SizeChanged="TimeResized"/>
+    <StackPanel x:Name="CurveReadings" Grid.Row="2" Visibility="Collapsed" VerticalAlignment="Center" Spacing="3">
+     <TextBlock x:Name="CurveTitle" Foreground="{StaticResource Accent}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="CurveReadout" FontSize="12"/>
+     <TextBlock x:Name="CurveAction" FontSize="12" Foreground="{StaticResource Signal}"/>
+     <TextBlock Text="双击添加 · 拖动调整" Style="{StaticResource Dim}" FontSize="12"/>
+     <TextBlock Text="Ctrl 拖动复制" Style="{StaticResource Dim}" FontSize="12"/>
+    </StackPanel>
+    <Canvas x:Name="CurvePlot" Grid.Row="2" Grid.Column="1" Visibility="Collapsed" Background="{StaticResource RailBase}"
+            PointerPressed="CurveDown" PointerMoved="CurveMove" PointerReleased="CurveRelease" PointerExited="CurveExit"
+            DoubleTapped="CurveDouble" ToolTipService.ToolTip="纵轴 +3 至 −3 EV。Shift 拖动仅改帧位置，Ctrl 拖动复制，Esc 放弃。"/>
+    <TextBlock x:Name="TimeVideoTitle" Text="V1    堆栈原画" Style="{StaticResource Dim}" Grid.Row="3"/>
+    <Grid x:Name="TimeStrip" Grid.Row="3" Grid.Column="1" Background="{StaticResource CanvasBase}"/>
+    <Canvas x:Name="TimeCursor" Grid.Column="1" Grid.Row="1" Grid.RowSpan="3" IsHitTestVisible="False">
+     <Border x:Name="TimeNeedle" Width="2" Background="{StaticResource Accent}" Visibility="Collapsed"/>
+    </Canvas>
+   </Grid>
+   <Grid x:Name="TargetPanel" Grid.ColumnSpan="3" Grid.RowSpan="2" Visibility="Collapsed" Background="{StaticResource CanvasBase}" ColumnSpacing="1">
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="300"/></Grid.ColumnDefinitions>
+    <Grid RowSpacing="8" Padding="14,10">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid>
+      <TextBlock x:Name="TargetTitle" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,120,0"/>
+      <TextBlock x:Name="TargetOrdinal" Foreground="{StaticResource Accent}" HorizontalAlignment="Right"/>
+     </Grid>
+     <Image x:Name="TargetImage" Grid.Row="1" Stretch="Uniform"/>
+     <Canvas x:Name="TargetCanvas" Grid.Row="1" Background="Transparent" SizeChanged="TargetResized"
+      PointerPressed="TargetDown" PointerMoved="TargetMove" PointerReleased="TargetUp" PointerCanceled="TargetLost" PointerCaptureLost="TargetLost"/>
+     <StackPanel x:Name="QualityPanel" Grid.Row="2" Visibility="Collapsed" Spacing="5">
+      <Grid ColumnSpacing="8">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock x:Name="QualityCaption" VerticalAlignment="Center" TextWrapping="Wrap"/>
+       <Button x:Name="QualityBack" Grid.Column="1" Content="上一处异常" Click="JumpWarning" Style="{StaticResource Tool}"/>
+       <Button x:Name="QualityForward" Grid.Column="2" Content="下一处异常" Click="JumpWarning" Style="{StaticResource Tool}"/>
+      </Grid>
+      <Canvas x:Name="QualityGraph" Height="68" Background="#1D2228" SizeChanged="QualitySize" PointerPressed="QualitySeek" AutomationProperties.Name="跟踪置信度，点击定位帧"/>
+     </StackPanel>
+     <Grid Grid.Row="3" ColumnSpacing="8">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Button x:Name="TargetPrev" Content="上一帧" Click="TargetStep" Style="{StaticResource Tool}"/>
+      <Slider x:Name="TargetScrub" Grid.Column="1" StepFrequency="1" ValueChanged="TargetSeek" AutomationProperties.Name="检查跟踪结果"/>
+      <Button x:Name="TargetNext" Grid.Column="2" Content="下一帧" Click="TargetStep" Style="{StaticResource Tool}"/>
+     </Grid>
+    </Grid>
+    <Grid Grid.Column="1" Background="{StaticResource Panel}">
+     <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Padding="18,20" Spacing="12">
+       <TextBlock Text="蒙版运动跟踪" FontWeight="SemiBold" FontSize="19"/>
+       <TextBlock x:Name="TargetScope" Foreground="{StaticResource Signal}" TextWrapping="Wrap"/>
+       <Border Height="1" Background="{StaticResource Edge}"/>
+       <StackPanel x:Name="TargetOptions" Spacing="9">
+        <ComboBox x:Name="TargetModeChoice" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="TargetModeChanged" AutomationProperties.Name="跟踪方式">
+         <x:String>单目标 · 平移</x:String><x:String>多点 · 平移、缩放和旋转</x:String><x:String>星点群 · 局部星座</x:String>
+         <x:String>广域星空 · 多区银河</x:String>
+        </ComboBox>
+        <TextBlock x:Name="TargetGuide" TextWrapping="Wrap" LineHeight="21"/>
+        <TextBlock Text="分析方向" Style="{StaticResource Dim}" Margin="0,6,0,0"/>
+        <ComboBox x:Name="TargetDirection" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="TargetOptionChanged">
+         <x:String>双向 · 从当前帧向两端</x:String><x:String>向后 · 至序列末尾</x:String><x:String>向前 · 至序列开头</x:String>
+        </ComboBox>
+        <CheckBox x:Name="TargetReplace" Content="替换区间内原有组键" Click="TargetReplaceClick"/>
+        <TextBlock x:Name="TargetBounds" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="20"/>
+        <TextBlock Text="生成分段组键，无法重新定位时保留可靠范围。" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="20"/>
+       </StackPanel>
+       <TextBlock x:Name="ReviewSource" TextWrapping="Wrap" Visibility="Collapsed" Foreground="{StaticResource Signal}" LineHeight="20"/>
+       <TextBlock x:Name="TargetStatus" TextWrapping="Wrap" LineHeight="21" Foreground="{StaticResource Accent}"/>
+       <ProgressBar x:Name="TargetProgress" Foreground="{StaticResource Accent}" Visibility="Collapsed"/>
+       <StackPanel x:Name="TargetReview" Spacing="9" Visibility="Collapsed">
+        <TextBlock Text="区间重跟踪" Style="{StaticResource SectionHeading}"/>
+        <TextBlock x:Name="QualityRange" TextWrapping="Wrap" Foreground="{StaticResource Signal}"/>
+        <Grid ColumnSpacing="6">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <Button x:Name="RangeStart" Content="设为起点" Click="SetReviewRange" HorizontalAlignment="Stretch"/>
+         <Button x:Name="RangeEnd" Grid.Column="1" Content="设为终点" Click="SetReviewRange" HorizontalAlignment="Stretch"/>
+        </Grid>
+        <Button x:Name="AutoCorrect" Content="自动纠正全部异常" Click="RetrackClick" HorizontalAlignment="Stretch"/>
+        <Button x:Name="RangeRun" Content="重新跟踪选段" Click="RetrackClick" HorizontalAlignment="Stretch"/>
+        <TextBlock Text="点击曲线选帧。红色标出异常，青色底为选段，金色标出锚点。" TextWrapping="Wrap" Style="{StaticResource Dim}"/>
+        <Border Height="1" Background="{StaticResource Edge}"/>
+        <TextBlock Text="人工锚点" Style="{StaticResource SectionHeading}"/>
+        <TextBlock Text="拖动框内画面修正位置，或锁定当前结果。邻近 12 帧平滑过渡，重跟踪保留锚点。" TextWrapping="Wrap" LineHeight="20"/>
+        <Button x:Name="PinFrame" Content="锁定当前帧" Click="TogglePin" HorizontalAlignment="Stretch"/>
+        <TextBlock x:Name="TargetFixCount" TextWrapping="Wrap" Style="{StaticResource Dim}"/>
+        <Button x:Name="TargetUndoFix" Content="撤销上次修正" Click="TargetUndoClick" HorizontalAlignment="Stretch"/>
+        <Button x:Name="ResetTracking" Content="重新框选" Click="TargetResetClick" HorizontalAlignment="Stretch"/>
+       </StackPanel>
+       <TextBlock x:Name="TargetWarning" Foreground="#FFAFA0" TextWrapping="Wrap" LineHeight="20"/>
+      </StackPanel>
+     </ScrollViewer>
+     <StackPanel Grid.Row="1" Spacing="8" Padding="16,12">
+      <TextBlock x:Name="ReviewSaveHint" TextWrapping="Wrap" Style="{StaticResource Dim}" Visibility="Collapsed" LineHeight="18"/>
+      <Button x:Name="TargetRun" Content="开始分析" Style="{StaticResource Gold}" Click="TargetRunClick" HorizontalAlignment="Stretch"/>
+      <Button x:Name="TargetCancel" Content="取消" Click="TargetCancelClick" HorizontalAlignment="Stretch"/>
+     </StackPanel>
+    </Grid>
+   </Grid>
+  </Grid>
+  <Grid x:Name="EditWorkspace" Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource CanvasBase}" ColumnSpacing="1" RowSpacing="1" Visibility="Collapsed">
+   <Grid.ColumnDefinitions><ColumnDefinition x:Name="EditLeft" Width="248"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="EditRight" Width="282"/></Grid.ColumnDefinitions>
+   <Grid.RowDefinitions><RowDefinition/><RowDefinition x:Name="EditBottom" Height="215"/></Grid.RowDefinitions>
+   <Grid Background="{StaticResource Panel}">
+    <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid Background="{StaticResource ControlSurface}" Padding="14,0">
+     <TextBlock Text="素材库" Foreground="{StaticResource Accent}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+     <TextBlock x:Name="EditSourceCount" HorizontalAlignment="Right" Style="{StaticResource Dim}"/>
+    </Grid>
+    <StackPanel Grid.Row="1" Spacing="7" Padding="12,12,12,7">
+     <Button x:Name="EditAdd" Content="＋   添加当前延时" HorizontalAlignment="Stretch" Click="EditAddClick"/>
+     <Button x:Name="EditPrepare" Content="打开延时摄影" HorizontalAlignment="Stretch" Click="EditPrepareClick"/>
+    </StackPanel>
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+     <StackPanel x:Name="EditBin" Padding="12,6,12,8" Spacing="10"/>
+    </ScrollViewer>
+    <StackPanel Grid.Row="3" Spacing="7" Padding="12,10" Background="{StaticResource InsetPanel}">
+     <Grid ColumnSpacing="6">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button x:Name="EditNew" Content="新建" Padding="3,5" HorizontalAlignment="Stretch" Click="EditNewClick"/>
+      <Button x:Name="EditOpen" Content="打开工程" Padding="3,5" Grid.Column="1" HorizontalAlignment="Stretch" Click="EditOpenClick"/>
+     </Grid>
+     <Button x:Name="EditSave" Content="保存剪辑工程" HorizontalAlignment="Stretch" Click="EditSaveClick"/>
+    </StackPanel>
+   </Grid>
+   <Grid Grid.Column="1" Background="{StaticResource CanvasBase}">
+    <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition/><RowDefinition Height="46"/></Grid.RowDefinitions>
+    <Grid Background="{StaticResource Top}" Padding="14,0" ColumnSpacing="14">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock Text="成片预览" VerticalAlignment="Center" FontWeight="SemiBold"/>
+     <TextBlock Grid.Column="1" x:Name="EditFrameInfo" Style="{StaticResource Dim}"/>
+     <TextBlock Grid.Column="2" Foreground="{StaticResource Signal}" FontSize="13" VerticalAlignment="Center" Text="代理  ·  30 fps"/>
+    </Grid>
+    <Viewbox Grid.Row="1" Margin="8" Stretch="Uniform">
+     <Grid Width="1280" Height="720" Background="Black">
+      <Image x:Name="EditImage" Width="1280" Height="720" Stretch="Uniform"/>
+     </Grid>
+    </Viewbox>
+    <StackPanel Grid.Row="1" x:Name="EditWelcome" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="13" Padding="14">
+     <FontIcon Glyph="&#xE8C6;" FontSize="33" Foreground="{StaticResource Accent}"/>
+     <TextBlock Text="创建你的第一段影片" HorizontalAlignment="Center" FontSize="19" FontWeight="SemiBold"/>
+     <TextBlock x:Name="EditHint" Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="340" LineHeight="21"/>
+    </StackPanel>
+    <Border Grid.Row="1" x:Name="EditAlert" Visibility="Collapsed" Background="#F02A2E33" CornerRadius="5" VerticalAlignment="Bottom" HorizontalAlignment="Center" Padding="14,9" Margin="12">
+     <TextBlock x:Name="EditNotice" TextWrapping="Wrap" FontSize="13" Foreground="#FFD499" MaxLines="5" IsTextSelectionEnabled="True"/>
+    </Border>
+    <Grid Grid.Row="2" Background="{StaticResource Top}" Padding="12,0">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="EditPosition" FontFamily="Consolas" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+     <StackPanel x:Name="EditTransport" Grid.Column="1" Orientation="Horizontal" Spacing="3">
+      <Button Tag="first" Style="{StaticResource Tool}" Click="EditStep" ToolTipService.ToolTip="首帧"><FontIcon Glyph="&#xE892;" FontSize="15"/></Button>
+      <Button Tag="prev" Style="{StaticResource Tool}" Click="EditStep" ToolTipService.ToolTip="上一帧"><FontIcon Glyph="&#xE76B;" FontSize="16"/></Button>
+      <Button Style="{StaticResource Tool}" Click="EditPlayClick" ToolTipService.ToolTip="播放或暂停"><FontIcon x:Name="EditPlayIcon" Glyph="&#xE768;" FontSize="20"/></Button>
+      <Button Tag="next" Style="{StaticResource Tool}" Click="EditStep" ToolTipService.ToolTip="下一帧"><FontIcon Glyph="&#xE76C;" FontSize="16"/></Button>
+      <Button Tag="last" Style="{StaticResource Tool}" Click="EditStep" ToolTipService.ToolTip="末帧"><FontIcon Glyph="&#xE893;" FontSize="15"/></Button>
+     </StackPanel>
+     <TextBlock Grid.Column="2" x:Name="EditDuration" Style="{StaticResource Dim}" FontFamily="Consolas" HorizontalAlignment="Right"/>
+    </Grid>
+   </Grid>
+   <Grid Grid.Column="2" Background="{StaticResource Panel}">
+    <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid Background="{StaticResource ControlSurface}" Padding="14,0,8,0">
+     <TextBlock Text="检查器" VerticalAlignment="Center" FontWeight="SemiBold"/>
+     <Button x:Name="EditGrade" Content="编辑源序列  ↗" HorizontalAlignment="Right" Style="{StaticResource Tool}" Foreground="{StaticResource Accent}" Click="EditGradeClick"/>
+    </Grid>
+    <Grid Grid.Row="1">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+     <Grid Margin="10,8,10,0" ColumnSpacing="3">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button x:Name="VideoPage" Content="视频" Tag="0" Click="EditPageClick" Padding="2,5" HorizontalAlignment="Stretch"/>
+      <Button x:Name="AudioPage" Grid.Column="1" Content="配乐" Tag="1" Click="EditPageClick" Padding="2,5" HorizontalAlignment="Stretch"/>
+      <Button x:Name="TitlePage" Grid.Column="2" Content="字幕" Tag="2" Click="EditPageClick" Padding="2,5" HorizontalAlignment="Stretch"/>
+     </Grid>
+     <ScrollViewer Grid.Row="1" x:Name="StudioScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+     <StackPanel Padding="12,10">
+      <StackPanel x:Name="AudioPanel" Visibility="Collapsed" Spacing="8">
+       <Button x:Name="AddMusic" Click="AddMusicClick" Content="＋    添加配乐" HorizontalAlignment="Stretch"/>
+       <TextBlock Style="{StaticResource Dim}" Text="从播放头开始  ·  最多 8 轨" TextWrapping="Wrap"/>
+       <ComboBox x:Name="TrackList" PlaceholderText="选择音轨" HorizontalAlignment="Stretch" SelectionChanged="ChooseTrack"/>
+       <StackPanel x:Name="TrackTools" Spacing="8">
+        <TextBlock x:Name="MusicInfo" TextWrapping="Wrap" Style="{StaticResource Dim}"/>
+        <TextBlock Text="波形与节拍" Style="{StaticResource SectionHeading}"/>
+        <TextBlock x:Name="BeatInfo" TextWrapping="Wrap" Style="{StaticResource Dim}"/>
+        <Grid ColumnSpacing="5">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <Button x:Name="PreviousBeat" Content="上一拍" Tag="previous" Click="BeatAction" Padding="3,5" HorizontalAlignment="Stretch"/>
+         <Button x:Name="PickBeat" Content="选最近" Grid.Column="1" Tag="pick" Click="BeatAction" Padding="3,5" HorizontalAlignment="Stretch"/>
+         <Button x:Name="NextBeat" Content="下一拍" Grid.Column="2" Tag="next" Click="BeatAction" Padding="3,5" HorizontalAlignment="Stretch"/>
+        </Grid>
+        <Button x:Name="AlignBeat" Content="移动音轨，将选中拍对齐播放头" Tag="align" Click="BeatAction" HorizontalAlignment="Stretch" Padding="2,5"/>
+        <Grid ColumnSpacing="6">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <Button x:Name="MarkBeat" Content="添加节拍" Tag="mark" Click="BeatAction" Padding="3,5" HorizontalAlignment="Stretch"/>
+         <Button Content="重新读取" Grid.Column="1" Tag="reload" Click="BeatAction" Padding="3,5" HorizontalAlignment="Stretch"/>
+        </Grid>
+        <CheckBox x:Name="BeatSnap" Content="拖动时吸附到节拍" Click="BeatSnapClick" IsChecked="True"/>
+        <TextBlock Text="绿色为估算波形，金线为自动节拍，白线为手工标记。按 Alt 临时关闭吸附。" TextWrapping="Wrap" Style="{StaticResource Dim}"/>
+        <Border Height="1" Background="{StaticResource Edge}"/>
+        <Grid ColumnSpacing="6">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <NumberBox x:Name="TrackStart" Header="起始帧" Minimum="1"/>
+         <NumberBox x:Name="TrackLength" Grid.Column="1" Header="时长（帧）" Minimum="1"/>
+        </Grid>
+        <Grid ColumnSpacing="6">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+         <NumberBox x:Name="TrackOffset" Header="裁头（帧）" Minimum="0"/>
+         <NumberBox x:Name="TrackGain" Grid.Column="1" Header="音量 %" Minimum="0" Maximum="200"/>
+        </Grid>
+        <Grid>
+         <CheckBox x:Name="TrackMute" Content="静音" MinWidth="70"/>
+         <Button Content="应用音轨" HorizontalAlignment="Right" Click="MusicAction" Tag="apply" Foreground="{StaticResource Accent}"/>
+        </Grid>
+        <Border Height="1" Background="{StaticResource Edge}"/>
+        <TextBlock Text="音量关键帧" Style="{StaticResource SectionHeading}"/>
+        <TextBlock x:Name="KeyInfo" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+        <Grid ColumnSpacing="6">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <NumberBox x:Name="KeyGain" Minimum="0" Maximum="200" PlaceholderText="%"/>
+         <Button Content="写入当前帧" Click="MusicAction" Grid.Column="1" Tag="key"/>
+        </Grid>
+        <ComboBox x:Name="KeyList" PlaceholderText="跳到关键帧" HorizontalAlignment="Stretch" SelectionChanged="ChooseKey"/>
+        <Button x:Name="RemoveKey" Content="移除当前关键帧" Click="MusicAction" Tag="unkey" HorizontalAlignment="Stretch"/>
+        <Button Content="移除音轨" Click="MusicAction" Tag="remove" HorizontalAlignment="Stretch"/>
+       </StackPanel>
+      </StackPanel>
+      <StackPanel x:Name="CaptionPanel" Visibility="Collapsed" Spacing="9">
+       <Button Click="NewCaption" Content="＋    从当前帧新建字幕" HorizontalAlignment="Stretch"/>
+       <Grid ColumnSpacing="6">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Button x:Name="OpeningButton" Content="设置片头" Click="StyleTitleClick" Tag="opening" HorizontalAlignment="Stretch" Padding="4,5"/>
+        <Button x:Name="ClosingButton" Content="设置片尾" Click="StyleTitleClick" Tag="closing" Grid.Column="1" HorizontalAlignment="Stretch" Padding="4,5"/>
+       </Grid>
+       <TextBlock x:Name="CardInfo" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+       <Border Height="1" Background="{StaticResource Edge}"/>
+       <ComboBox x:Name="TitleList" PlaceholderText="新字幕" HorizontalAlignment="Stretch" SelectionChanged="ChooseTitle"/>
+       <TextBox x:Name="TitleText" Header="字幕内容" PlaceholderText="最多三行 / 120 字符" AcceptsReturn="True" MaxLength="120" MinHeight="74" MaxHeight="132" TextWrapping="Wrap"/>
+       <Grid ColumnSpacing="6">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <NumberBox x:Name="TitleIn" Header="首帧" Minimum="1"/>
+        <NumberBox x:Name="TitleOut" Grid.Column="1" Header="末帧" Minimum="1"/>
+       </Grid>
+       <Grid ColumnSpacing="6">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <NumberBox x:Name="TitleSize" Header="字号 · 4K" Minimum="44" Maximum="160"/>
+        <ComboBox x:Name="TitlePosition" Header="位置" Grid.Column="1" HorizontalAlignment="Stretch">
+         <ComboBoxItem Content="底部"/><ComboBoxItem Content="居中"/><ComboBoxItem Content="顶部"/>
+        </ComboBox>
+       </Grid>
+       <Button x:Name="StyleButton" Content="字幕样式" Click="StyleTitleClick" Tag="style" HorizontalAlignment="Stretch"/>
+       <Button x:Name="ApplyTitle" Click="TitleAction" Tag="apply" Content="添加字幕" HorizontalAlignment="Stretch" Foreground="{StaticResource Accent}"/>
+       <Button x:Name="RemoveTitle" Click="TitleAction" Tag="remove" Content="移除字幕" HorizontalAlignment="Stretch"/>
+       <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Text="按成片帧号计，包含首尾。字幕会直接绘制到 4K 画面中。"/>
+      </StackPanel>
+     <StackPanel x:Name="VideoPanel" Spacing="9">
+      <TextBlock x:Name="EditName" Text="未选择片段" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      <TextBlock x:Name="EditDetail" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="19"/>
+      <Button x:Name="EditLink" Click="EditLinkClick" HorizontalAlignment="Stretch" Visibility="Collapsed"/>
+      <Border Height="1" Background="{StaticResource Edge}"/>
+      <StackPanel Spacing="7" x:Name="BlendPanel">
+       <TextBlock Text="入场转场" Style="{StaticResource SectionHeading}"/>
+       <Grid ColumnSpacing="6">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="78"/></Grid.ColumnDefinitions>
+        <ComboBox x:Name="BlendList" HorizontalAlignment="Stretch" VerticalAlignment="Bottom">
+         <ComboBoxItem Content="硬切"/><ComboBoxItem Content="叠化"/><ComboBoxItem Content="淡至黑场"/><ComboBoxItem Content="向右划像"/><ComboBoxItem Content="向左推移"/><ComboBoxItem Content="柔边划像"/>
+        </ComboBox>
+        <NumberBox Grid.Column="1" x:Name="BlendFrames" Header="帧数" Minimum="1" Maximum="30"/>
+       </Grid>
+       <TextBlock Style="{StaticResource Dim}" x:Name="BlendInfo" TextWrapping="Wrap"/>
+       <Button x:Name="BlendApply" Content="应用转场" Click="ApplyBlend" HorizontalAlignment="Stretch"/>
+      </StackPanel>
+      <Button x:Name="FadeButton" Content="片段淡入与淡出" Click="EditFadeClick" HorizontalAlignment="Stretch"/>
+      <Border Height="1" Background="{StaticResource Edge}"/>
+      <TextBlock Text="叠加轨  ·  画中画" Style="{StaticResource SectionHeading}"/>
+      <ComboBox x:Name="LayerList" HorizontalAlignment="Stretch" PlaceholderText="暂无叠加片段" SelectionChanged="LayerSelection"/>
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <Button x:Name="AddLayerButton" Content="添加画面" Click="ChooseLayerClick" HorizontalAlignment="Stretch"/>
+       <Button x:Name="EditLayerButton" Content="位置与时间" Click="ChangeLayerClick" Grid.Column="1" HorizontalAlignment="Stretch"/>
+      </Grid>
+      <Border Height="1" Background="{StaticResource Edge}"/>
+      <TextBlock Text="修剪  ·  源帧号" Style="{StaticResource SectionHeading}"/>
+      <StackPanel x:Name="EditTrimPanel" Spacing="7">
+       <Button x:Name="ShotButton" Content="变速与运镜" HorizontalAlignment="Stretch" Click="ShowShotMotion"/>
+       <Grid ColumnSpacing="7">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <NumberBox x:Name="EditIn" Header="入点" Minimum="1" SpinButtonPlacementMode="Compact"/>
+        <NumberBox x:Name="EditOut" Grid.Column="1" Header="出点" Minimum="1" SpinButtonPlacementMode="Compact"/>
+       </Grid>
+       <Grid ColumnSpacing="7">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Button Content="设为入点" Tag="in" Click="EditTrimClick" HorizontalAlignment="Stretch" Padding="3,5"/>
+        <Button Grid.Column="1" Content="设为出点" Tag="out" Click="EditTrimClick" HorizontalAlignment="Stretch" Padding="3,5"/>
+       </Grid>
+       <Grid ColumnSpacing="7">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Button Content="恢复整段" Tag="reset" Click="EditTrimClick" HorizontalAlignment="Stretch" Padding="3,5"/>
+        <Button Grid.Column="1" Content="应用修剪" Tag="apply" Click="EditTrimClick" HorizontalAlignment="Stretch" Padding="3,5" Foreground="{StaticResource Accent}"/>
+       </Grid>
+      </StackPanel>
+      <Border Height="1" Margin="0,4" Background="{StaticResource Edge}"/>
+      <TextBlock Text="成片设置" Style="{StaticResource SectionHeading}"/>
+      <TextBlock Text="3840 × 2160    ·    30 fps    ·    MP4" Style="{StaticResource Dim}"/>
+      <Button x:Name="EditQuality" Content="导出预设" HorizontalAlignment="Stretch" Click="EditPresetClick"/>
+      <ComboBox x:Name="EditFraming" SelectionChanged="EditSettingChanged" HorizontalAlignment="Stretch" SelectedIndex="0">
+       <ComboBoxItem Content="保留完整画面  ·  填黑"/><ComboBoxItem Content="居中裁切  ·  16∶9"/>
+      </ComboBox>
+      <ComboBox x:Name="EditCodec" SelectionChanged="EditSettingChanged" HorizontalAlignment="Stretch" SelectedIndex="0">
+       <ComboBoxItem Content="HEVC  ·  10 位"/><ComboBoxItem Content="H.264  ·  8 位"/>
+      </ComboBox>
+      <ComboBox x:Name="EditDevice" Header="本机编码器" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="EditDeviceChanged">
+       <ComboBoxItem Content="软件编码  ·  使用预设"/><ComboBoxItem Content="NVIDIA NVENC  ·  高画质"/>
+      </ComboBox>
+      <CheckBox x:Name="EditCpuStack" Content="仅用 CPU 回算星空堆栈"/>
+      <TextBlock x:Name="EditDeviceHint" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="19"/>
+      <TextBlock Style="{StaticResource Dim}" Text="按剪辑顺序从原始素材回算。缺少原片时停止导出。" TextWrapping="Wrap" LineHeight="19"/>
+     </StackPanel>
+     </StackPanel>
+     </ScrollViewer>
+    </Grid>
+    <Grid Grid.Row="2" Background="{StaticResource InsetPanel}" Padding="12,10">
+     <Button x:Name="EditExport" Content="导出 4K 成片" Click="EditExportClick" Style="{StaticResource Gold}" HorizontalAlignment="Stretch"/>
+    </Grid>
+   </Grid>
+   <Grid Grid.Row="1" Grid.ColumnSpan="3" Background="{StaticResource Top}" Padding="14,4,14,9" RowSpacing="3" ColumnSpacing="12">
+    <Grid.ColumnDefinitions><ColumnDefinition x:Name="EditRail" Width="160"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="39"/><RowDefinition Height="32"/><RowDefinition/></Grid.RowDefinitions>
+    <TextBlock x:Name="EditCode" VerticalAlignment="Center" Foreground="{StaticResource Accent}" FontWeight="SemiBold" FontSize="19" FontFamily="Consolas"/>
+    <Grid Grid.Column="1" ColumnSpacing="8">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <ScrollViewer x:Name="EditToolsScroll" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+      <StackPanel Orientation="Horizontal" Spacing="4" x:Name="EditTools">
+       <Button x:Name="EditUndo" Content="撤销" Tag="undo" Click="EditAction" Style="{StaticResource Tool}"/>
+       <Button x:Name="EditRedo" Content="重做" Tag="redo" Click="EditAction" Style="{StaticResource Tool}"/>
+       <Border Background="{StaticResource Edge}" Width="1" Height="20" Margin="5,0"/>
+       <Button x:Name="EditSplit" Tag="split" Click="EditAction" Style="{StaticResource Tool}"><StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE8C6;" FontSize="15"/><TextBlock Text="拆分"/></StackPanel></Button>
+       <Button x:Name="EditPrev" Content="向前移" Tag="left" Click="EditAction" Style="{StaticResource Tool}"/>
+       <Button x:Name="EditNext" Content="向后移" Tag="right" Click="EditAction" Style="{StaticResource Tool}"/>
+       <Button x:Name="EditCopy" Content="复制" Tag="copy" Click="EditAction" Style="{StaticResource Tool}"/>
+       <Button x:Name="EditRemove" Content="移除片段" Tag="remove" Click="EditAction" Style="{StaticResource Tool}"/>
+      </StackPanel>
+     </ScrollViewer>
+     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7">
+      <Button x:Name="EditMagnet" Style="{StaticResource Tool}" Content="吸附" Click="SnapClick" ToolTipService.ToolTip="对齐播放头、片段、字幕和配乐 (N)。按住 Alt 暂停吸附。"/>
+      <Button x:Name="EditFit" Style="{StaticResource Tool}" Content="全段" Click="EditFitClick" ToolTipService.ToolTip="缩放到整个剪辑 (Shift+Z)"/>
+      <Slider x:Name="EditZoom" Width="102" Minimum="1" Maximum="48" ToolTipService.ToolTip="Ctrl+滚轮以指针为中心缩放，Shift+滚轮横移" StepFrequency="0.5" Value="1" ValueChanged="EditZoomChanged" AutomationProperties.Name="时间线缩放"/>
+      <FontIcon Glyph="&#xE8A3;" FontSize="14"/>
+     </StackPanel>
+    </Grid>
+    <TextBlock x:Name="EditCount" Grid.Row="1" Style="{StaticResource Dim}"/>
+    <Slider x:Name="EditScrub" Grid.Column="1" Grid.Row="1" ValueChanged="EditSeek" StepFrequency="1" AutomationProperties.Name="剪辑播放位置"/>
+    <Grid Grid.Row="2" x:Name="LaneHeader" SizeChanged="LaneHeaderResized">
+     <Grid.Clip><RectangleGeometry x:Name="LaneClip"/></Grid.Clip>
+     <Canvas x:Name="TrackLabels"><Canvas.RenderTransform><TranslateTransform x:Name="LaneShift"/></Canvas.RenderTransform></Canvas>
+    </Grid>
+    <ScrollViewer Grid.Row="2" Grid.Column="1" x:Name="EditScroll" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Auto" ViewChanged="LaneScrolled" SizeChanged="EditResized">
+     <Canvas VerticalAlignment="Top" x:Name="EditLane" Background="#14171B" PointerPressed="StartLaneGesture" PointerMoved="MoveLaneGesture" PointerReleased="EndLaneGesture" PointerCaptureLost="EditPointerLost"/>
+    </ScrollViewer>
+   </Grid>
+  </Grid>
+  <Grid x:Name="ProofPanel" Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource CanvasBase}" ColumnSpacing="1" Visibility="Collapsed">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="264"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <ScrollViewer Background="{StaticResource Panel}" VerticalScrollBarVisibility="Auto">
+    <StackPanel Padding="16,15" Spacing="10">
+     <TextBlock Text="原片画质检查" FontWeight="SemiBold" FontSize="18"/>
+     <Grid x:Name="ProofMap" Height="146" Background="{StaticResource CanvasBase}" PointerPressed="ProofLocate">
+      <Image x:Name="ProofOverview" Stretch="Uniform"/>
+      <Canvas IsHitTestVisible="False">
+       <Border x:Name="ProofBox" BorderBrush="{StaticResource Accent}" BorderThickness="1.5" Background="#22FFCA83" Visibility="Collapsed"/>
+      </Canvas>
+     </Grid>
+     <TextBlock Text="点击全图定位，拖动细节同步平移" Style="{StaticResource Dim}"/>
+     <StackPanel x:Name="ProofChooser" Spacing="8">
+      <ComboBox x:Name="ProofKeys" PlaceholderText="选择关键帧" HorizontalAlignment="Stretch" SelectionChanged="ProofKeyChanged" AutomationProperties.Name="指定关键帧"/>
+      <Grid ColumnSpacing="8">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <NumberBox x:Name="ProofNumber" Minimum="1" SpinButtonPlacementMode="Compact" ValueChanged="ProofNumberChanged" AutomationProperties.Name="源帧号"/>
+       <Button x:Name="ProofBack" Grid.Column="1" Content="当前帧" Click="ProofHome"/>
+      </Grid>
+      <TextBlock x:Name="ProofFile" Style="{StaticResource Dim}"/>
+      <ComboBox x:Name="ProofMode" Header="试算对照" HorizontalAlignment="Stretch" SelectionChanged="ProofModeChanged" SelectedIndex="0">
+       <x:String>代理与原片</x:String><x:String>关闭降噪与当前原片</x:String><x:String>关闭局部调色与当前原片</x:String>
+      </ComboBox>
+      <Button x:Name="ProofLink" Content="选择原始 NEF 目录" Click="ProofChooseRoot" HorizontalAlignment="Stretch"/>
+     </StackPanel>
+     <Button x:Name="ProofCoordinates" Click="ProofCoordinateClick" Visibility="Collapsed" HorizontalAlignment="Stretch"
+             ToolTipService.ToolTip="成片对照已应用取景和镜头校正。修正时切换到原图坐标。"/>
+     <Button x:Name="ProofRun" Style="{StaticResource Gold}" Click="ProofRunClick" Content="试算此帧" HorizontalAlignment="Stretch"/>
+     <Border Height="1" Background="{StaticResource Edge}" Margin="0,4"/>
+     <StackPanel Spacing="8">
+      <ComboBox x:Name="ProofLayer" Header="原片蒙版" HorizontalAlignment="Stretch" SelectionChanged="ProofMaskChanged"/>
+      <ComboBox x:Name="ProofStyle" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="ProofMaskChanged" AutomationProperties.Name="蒙版显示">
+       <x:String>隐藏蒙版</x:String><x:String>红色叠加</x:String><x:String>黑白覆盖图</x:String>
+      </ComboBox>
+      <TextBlock x:Name="ProofEdgeHint" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+     </StackPanel>
+     <Button x:Name="RepairOpen" Content="修正此蒙版" Click="RepairEnter" Foreground="{StaticResource Accent}" HorizontalAlignment="Stretch"/>
+     <Grid x:Name="RepairHistory" ColumnSpacing="5" Visibility="Collapsed">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button x:Name="RepairRevert" Content="撤销修正" Click="RepairRevertClick" HorizontalAlignment="Stretch"/>
+      <Button x:Name="RepairRedo" Grid.Column="1" Content="重做修正" Click="RepairRedoClick" HorizontalAlignment="Stretch"/>
+     </Grid>
+     <StackPanel x:Name="RepairPanel" Visibility="Collapsed" Spacing="6">
+      <ComboBox x:Name="RepairMode" HorizontalAlignment="Stretch" SelectionChanged="RepairModeChanged" AutomationProperties.Name="原片修正画笔"/>
+      <ComboBox x:Name="RepairGuide" HorizontalAlignment="Stretch" SelectionChanged="RepairModeChanged" AutomationProperties.Name="原片引导方式"/>
+      <StackPanel x:Name="GuideOptions" Visibility="Collapsed">
+       <TextBlock x:Name="GuideStrengthText" Style="{StaticResource Dim}"/>
+       <Slider x:Name="GuideStrength" Minimum="1" Maximum="100" StepFrequency="1" Value="75" ValueChanged="RepairSizeChanged" AutomationProperties.Name="引导强度"/>
+      </StackPanel>
+      <TextBlock x:Name="RepairRadiusText" Style="{StaticResource Dim}"/>
+      <Slider x:Name="RepairRadius" Minimum="1" Maximum="128" StepFrequency="1" Value="12" ValueChanged="RepairSizeChanged" AutomationProperties.Name="画笔半径"/>
+      <TextBlock x:Name="RepairFeatherText" Style="{StaticResource Dim}"/>
+      <Slider x:Name="RepairFeather" Minimum="0" Maximum="100" StepFrequency="1" Value="20" ValueChanged="RepairSizeChanged" AutomationProperties.Name="画笔羽化"/>
+      <TextBlock x:Name="RepairHint" Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="18"/>
+      <Grid ColumnSpacing="6">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <Button x:Name="RepairUndo" Content="撤销" HorizontalAlignment="Stretch" Click="RepairUndoClick"/>
+       <Button Grid.Column="1" x:Name="RepairStrokeRedo" Content="重做" HorizontalAlignment="Stretch" Click="RepairStrokeRedoClick"/>
+       <Button Grid.Column="2" x:Name="RepairLeave" Content="取消修正" HorizontalAlignment="Stretch" Click="RepairLeaveClick"/>
+      </Grid>
+      <Button x:Name="RepairApply" Style="{StaticResource Gold}" Content="应用到整段" HorizontalAlignment="Stretch" Click="RepairApplyClick"/>
+     </StackPanel>
+     <CheckBox x:Name="ProofLift" Content="暗部检查  ·  显示值 ×4" Click="ProofRepaint"/>
+     <TextBlock Text="显示增强仅用于检查，不写入调色配方。" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+    </StackPanel>
+   </ScrollViewer>
+   <Grid Grid.Column="1" RowSpacing="1">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid Background="{StaticResource Top}" Padding="14,10">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+     <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button x:Name="ProofOne" Style="{StaticResource Tool}" Content="100%" Click="ProofScaleClick"/>
+      <Button x:Name="ProofTwo" Style="{StaticResource Tool}" Content="200%" Click="ProofScaleClick"/>
+      <Button x:Name="ProofFour" Style="{StaticResource Tool}" Content="400%" Click="ProofScaleClick"/>
+      <CheckBox x:Name="ProofProxyOnly" Content="左侧看代理" Click="ProofRepaint" Margin="14,0,0,0"/>
+     </StackPanel>
+     </ScrollViewer>
+     <Button Grid.Column="1" x:Name="ProofClose" Content="返回延时摄影" HorizontalAlignment="Right" Click="ProofExit"/>
+    </Grid>
+    <Grid Grid.Row="1" Background="{StaticResource Panel}" Padding="0,10">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <TextBlock x:Name="ProofLeftTitle" Foreground="{StaticResource Muted}" Margin="14,0"/>
+     <TextBlock x:Name="ProofRightTitle" Grid.Column="1" Foreground="{StaticResource Accent}" Margin="14,0"/>
+    </Grid>
+    <Grid x:Name="ProofView" Grid.Row="2" ColumnSpacing="2" Background="{StaticResource Edge}" SizeChanged="ProofResized"
+       PointerPressed="ProofDown" PointerMoved="ProofMove" PointerReleased="ProofUp" PointerCaptureLost="ProofLost" PointerCanceled="ProofLost" PointerWheelChanged="ProofWheel" PointerExited="RepairPointerExit">
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Grid x:Name="ProofCell" Background="{StaticResource StageBase}">
+      <Image x:Name="ProofLeft" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Fill"/>
+     </Grid>
+     <Grid Grid.Column="1" x:Name="ProofOtherCell" Background="{StaticResource StageBase}">
+      <Image x:Name="ProofRight" HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Fill"/>
+      <Canvas x:Name="RepairCanvas" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed">
+       <Canvas.Clip><RectangleGeometry x:Name="RepairClip"/></Canvas.Clip>
+       <Polyline x:Name="RepairTrail" Stroke="#9BFFBA69" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+       <Ellipse x:Name="RepairCursor" Stroke="White" StrokeThickness="1.5" Fill="#22FFBA69" Visibility="Collapsed"/>
+      </Canvas>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Padding="14" x:Name="ProofPending">
+       <ProgressRing x:Name="ProofProgress" IsActive="False" Width="34" Height="34"/>
+       <TextBlock x:Name="ProofTip" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource Muted}"/>
+      </StackPanel>
+     </Grid>
+    </Grid>
+    <StackPanel Grid.Row="3" Background="{StaticResource Top}" Spacing="4" Padding="14,10">
+     <TextBlock x:Name="ProofInfo" TextWrapping="Wrap"/>
+     <TextBlock x:Name="ProofStatus" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+    </StackPanel>
+   </Grid>
+  </Grid>
+ </Grid>
+</Window>

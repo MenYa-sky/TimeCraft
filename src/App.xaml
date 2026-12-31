@@ -1,0 +1,80 @@
+<Application x:Class="TimeCraft.App"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:controls="using:Microsoft.UI.Xaml.Controls" RequestedTheme="Dark">
+ <Application.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <controls:XamlControlsResources/>
+   </ResourceDictionary.MergedDictionaries>
+   <SolidColorBrush x:Key="Accent" Color="#F3B96F"/>
+   <SolidColorBrush x:Key="Muted" Color="#AFB8C4"/>
+   <SolidColorBrush x:Key="Edge" Color="#383D43"/>
+   <SolidColorBrush x:Key="Top" Color="#1B1E22"/>
+   <SolidColorBrush x:Key="Panel" Color="#222529"/>
+   <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#F3B96F"/>
+   <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#FFCA83"/>
+   <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#E8AD65"/>
+   <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#FFCA83"/>
+   <SolidColorBrush x:Key="RootCanvas" Color="#131518"/>
+   <SolidColorBrush x:Key="Signal" Color="#76D0C2"/>
+   <SolidColorBrush x:Key="PanelHeading" Color="#282B30"/>
+   <SolidColorBrush x:Key="InsetPanel" Color="#1E2125"/>
+   <SolidColorBrush x:Key="CanvasBase" Color="#101215"/>
+   <SolidColorBrush x:Key="RailBase" Color="#15181B"/>
+   <SolidColorBrush x:Key="StageBase" Color="#0B0D0F"/>
+   <SolidColorBrush x:Key="ControlSurface" Color="#2A2D31"/>
+   <SolidColorBrush x:Key="SelectionText" Color="#F8C37A"/>
+   <SolidColorBrush x:Key="ActiveTab" Color="#352E27"/>
+   <SolidColorBrush x:Key="IdleTab" Color="Transparent"/>
+   <SolidColorBrush x:Key="Reading" Color="#EEF2F7"/>
+   <SolidColorBrush x:Key="IssueText" Color="#FFAEA1"/>
+   <Style x:Key="SectionHeading" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource Reading}"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+   </Style>
+   <Style x:Key="Dim" TargetType="TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+   </Style>
+   <Style x:Key="Tool" TargetType="Button">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="MinHeight" Value="30"/>
+    <Setter Property="Padding" Value="10,5"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="CornerRadius" Value="4"/>
+   </Style>
+   <Style x:Key="DeskTab" TargetType="Button" BasedOn="{StaticResource Tool}">
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="CornerRadius" Value="4,4,1,1"/>
+    <Setter Property="BorderThickness" Value="0,0,0,2"/>
+   </Style>
+   <Style x:Key="DeskLabel" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+   </Style>
+   <Style x:Key="Gold" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="CornerRadius" Value="4"/>
+    <Setter Property="Background" Value="{StaticResource Accent}"/>
+    <Setter Property="Foreground" Value="#231E16"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="18,8"/>
+   </Style>
+   <Style TargetType="Slider">
+    <Setter Property="IsThumbToolTipEnabled" Value="False"/>
+    <Setter Property="Height" Value="32"/>
+    <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+   </Style>
+  </ResourceDictionary>
+ </Application.Resources>
+</Application>

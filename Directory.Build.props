@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <CacheRoot>$(MSBuildThisFileDirectory).cache\</CacheRoot>
+    <BaseIntermediateOutputPath>$(CacheRoot)build\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(CacheRoot)build\bin\$(MSBuildProjectName)\</BaseOutputPath>
+    <RestorePackagesPath>$(CacheRoot)nuget</RestorePackagesPath>
+  </PropertyGroup>
+</Project>
